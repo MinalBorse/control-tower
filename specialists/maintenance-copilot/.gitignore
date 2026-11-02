@@ -1,0 +1,13 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Created at runtime (databases, vector store, generated data)
+storage/
+data/sensors.csv
+data/ground_truth.csv

@@ -1,0 +1,12 @@
+# Werk Nord Control Tower theme.
+# Graphite + cool grey + steel blue. Green / amber / red are reserved for STATUS only.
+[theme]
+base = "light"
+primaryColor = "#2F5D7C"
+backgroundColor = "#ECEFF1"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1C2429"
+font = "sans serif"
+
+[server]
+headless = true

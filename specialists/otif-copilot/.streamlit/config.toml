@@ -1,0 +1,13 @@
+# Streamlit theme for the Maintenance Copilot.
+# Steel blue as the main colour; green / amber / red are reserved for machine status,
+# so a colour on screen always MEANS something (healthy, warning, critical).
+[theme]
+base = "light"
+primaryColor = "#2F5D7C"            # steel blue: buttons, sliders, links
+backgroundColor = "#F3F5F6"         # cool light grey page
+secondaryBackgroundColor = "#E3E8EB"  # sidebar and input fields
+textColor = "#1E2A33"               # dark graphite text
+font = "sans serif"
+
+[server]
+headless = true
