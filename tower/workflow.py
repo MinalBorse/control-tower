@@ -47,6 +47,9 @@ KEYWORDS = {
     "scrt": ["typhoon", "supplier risk", "tier", "lksg", "scope 3", "sanction", "resilience"],
     "qse": ["spc", "cpk", "gauge", "warranty", "weibull", "recall", "8d", "defect"],
     "o2c": ["margin", "order-to-cash", "picking", "truck", "customs", "tariff", "currency", "hedg"],
+    "csr": ["ticket", "complain", "customer asks", "resolution", "refund", "credit note"],
+    "treasury": ["cash", "liquidity", "bank", "credit line", "13-week"],
+    "esg": ["csrd", "esg", "emission", "scope 1", "scope 2", "materiality", "sustainab"],
     "procs": ["three-way", "duplicate invoice", "s&op", "capacity", "schedul", "changeover", "ticket", "service desk", "attrition", "turnover"],
 }
 

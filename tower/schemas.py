@@ -8,7 +8,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-Specialist = Literal["maintenance", "plan_adherence", "otif", "sales", "finance_logistics", "enterprise", "cyber", "scrt", "qse", "o2c", "procs"]
+Specialist = Literal["maintenance", "plan_adherence", "otif", "sales", "finance_logistics", "enterprise", "cyber", "scrt", "qse", "o2c", "procs", "csr", "treasury", "esg"]
 
 
 class RouteDecision(BaseModel):

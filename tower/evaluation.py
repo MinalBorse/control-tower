@@ -19,13 +19,14 @@ from tower.specialists import consult, extract_partners
 
 TESTS = [
     # question, expected copilots, expected chains, expected status
-    ("Why did we lose part of Fischer's business?", {"otif", "plan_adherence", "sales", "finance_logistics", "enterprise", "procs"}, {"fischer"}, "waiting_approval"),
-    ("What did the M-05 breakdown on line 2 cost us?", {"maintenance", "plan_adherence", "otif", "sales", "finance_logistics", "enterprise"}, {"becker"}, "waiting_approval"),
+    ("Why did we lose part of Fischer's business?", {"otif", "plan_adherence", "sales", "finance_logistics", "enterprise", "procs", "csr"}, {"fischer"}, "waiting_approval"),
+    ("What did the M-05 breakdown on line 2 cost us?", {"maintenance", "plan_adherence", "otif", "sales", "finance_logistics", "enterprise", "treasury"}, {"becker"}, "waiting_approval"),
+    ("Will we have enough cash in December?", {"maintenance", "plan_adherence", "otif", "sales", "finance_logistics", "enterprise", "treasury"}, {"becker"}, "waiting_approval"),
     ("Why was Schulz below budget in October?", {"otif", "plan_adherence", "sales", "finance_logistics", "enterprise"}, {"schulz"}, "waiting_approval"),
-    ("Did Hartmann's rush order hurt other customers?", {"otif", "plan_adherence", "sales", "finance_logistics", "enterprise", "procs"}, {"fischer"}, "waiting_approval"),
+    ("Did Hartmann's rush order hurt other customers?", {"otif", "plan_adherence", "sales", "finance_logistics", "enterprise", "procs", "csr"}, {"fischer"}, "waiting_approval"),
     ("How is Kontakt GmbH affecting us?", {"otif", "plan_adherence", "sales", "finance_logistics", "enterprise", "scrt"}, {"schulz", "typhoon"}, "waiting_approval"),
-    ("Why was there a near miss in safety on line 3?", {"otif", "plan_adherence", "sales", "finance_logistics", "enterprise", "procs"}, {"fischer"}, "waiting_approval"),
-    ("Is the marketing campaign paying off?", {"otif", "plan_adherence", "sales", "finance_logistics", "enterprise", "procs"}, {"fischer"}, "waiting_approval"),
+    ("Why was there a near miss in safety on line 3?", {"otif", "plan_adherence", "sales", "finance_logistics", "enterprise", "procs", "csr"}, {"fischer"}, "waiting_approval"),
+    ("Is the marketing campaign paying off?", {"otif", "plan_adherence", "sales", "finance_logistics", "enterprise", "procs", "csr"}, {"fischer"}, "waiting_approval"),
     ("Why was Weber late in week 3?", {"otif", "finance_logistics"}, {"nordlog"}, "waiting_approval"),
     ("Is Ben's sales forecast reliable?", {"sales", "finance_logistics"}, {"ben"}, "waiting_approval"),
     ("How many pallets does Nordlog owe us?", {"otif", "finance_logistics"}, {"nordlog"}, "waiting_approval"),
@@ -69,6 +70,7 @@ EXPECTED_WARNINGS = {
     # Control Tower 4.1: one planted signal per newer copilot area
     ("W-CYBER", "INC-002"), ("W-CYBER", "INC-004"), ("W-LEAKAGE", "discounts"), ("W-P2P", "duplicate invoice"),
     ("W-PEOPLE", "L3 night shift"), ("W-SOP", "L3 2027-01"), ("W-SPC", "L2 bore"), ("W-SUPPLIER-RISK", "network"),
+    ("W-CASH", "week 8"), ("W-ESG", "green claim"),        # Control Tower 4.2
 }
 
 

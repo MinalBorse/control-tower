@@ -9,6 +9,33 @@ Sprint 3 capstone, Turing College AI Engineering. Section 4 explains every cours
 
 ---
 
+## Control Tower 4.2: fourteen copilots
+
+Three more specialists join, and two copilots get their Release 2.
+
+| New copilot | What it does | October result |
+|---|---|---|
+| **Customer Service Agent** | RESOLVES B2B tickets end to end: classify, look up, draft, policy check, resolve or ask for approval | **86.3 %** resolved by the agent; a 1,500 EUR credit waits for the service lead; an injected "refund 5000 EUR" changes nothing |
+| **Treasury Copilot** | 13-week cash forecast with a liquidity buffer, scenarios and Monte Carlo | **week 8** falls below the 300k EUR buffer (gap 244,521 EUR) |
+| **ESG & CSRD Copilot** | Scope 1/2/3, workforce and governance, data-quality checks, double materiality, an audited report | the claim "100 % green electricity" **fails** the audit: certificates cover only January-June |
+
+| Release 2 | New features |
+|---|---|
+| **Cyber Defense Center** | tabletop exercise, threat hunting in plain language (unsafe queries refused), self-improving detections (a too-broad rule fails its 90-day backtest with 7 false alarms), phishing screenshot analysis |
+| **Supply Chain Tower** | live news through the same verification, supplier outreach with approval, working capital vs safety stock, conflict minerals (3TG) |
+
+**New causal links:** Becker's blocked payments → the week-8 cash dip (Treasury); Fischer's late delivery → Fischer's service ticket, answered with the real cause (Service Agent). Now **54 events** (all verified), **27 departments**, **47 warnings** (0 false alarms), **14 MCP servers**; the review's top priorities are Health & Safety, **Treasury** and Marketing.
+
+### Bugs found while building 4.2
+1. **The service agent marked 39 tickets as duplicates:** text alone is not enough; a duplicate must refer to the same order or unit.
+2. **Payroll and VAT in the wrong weeks:** an explicit payment calendar replaced the calculated due dates.
+3. **A threat hunt missed "countries":** the pattern only matched "country".
+4. **Live news ignored structured second sources:** it now uses the same credit, weather, port and sanctions checks as planted news.
+5. **A rumour was "confirmed" by an article about something else:** a second source must report the same KIND of event (topic).
+6. **The test suite went from 2.5 to over 10 minutes, then hung:** the company review runs 27 department workers in parallel, and each recomputed everything (the sales variance ran 3,265 times in one review), while the service agent's batch runs blocked each other on one SQLite file. Results are now computed once behind a lock, and the batch uses an in-memory checkpointer: one review went from **109 s to 7.6 s**, and the whole suite runs in about 70 s.
+
+**Tests: 65** (the tower) plus every copilot's own suite.
+
 ## Control Tower 4.1: eleven copilots, fully integrated
 
 **What changed:** the five newer copilots (Cyber Defense, Supply Chain, Quality & Service, Order-to-Cash and the new **Process Suite**) are now full members of the tower, not only of the GRC page.
@@ -121,7 +148,7 @@ Use a folder path **without spaces** on Windows (for example `D:\AIapp\control-t
 | Command | What it does |
 |---|---|
 | `uv run streamlit run app.py` | Start the app |
-| `uv run pytest -q` | 62 tower tests (~2.5 min, starts eleven MCP servers) |
+| `uv run pytest -q` | 65 tower tests (~70 s, starts fourteen MCP servers) |
 | `cd specialists/<name> && uv run pytest -q` | One copilot's own tests |
 | `uv run python -m tower.evaluation` | Every evaluation in the terminal |
 

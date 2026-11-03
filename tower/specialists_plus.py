@@ -160,3 +160,76 @@ def register() -> None:
         return found
 
     sp.ask_specialist_agent, sp.extract_partners = ask, extract
+
+
+# ===========================================================================
+# CONTROL TOWER 4.2: three more specialists (service resolution, treasury, ESG / CSRD)
+# ===========================================================================
+for _folder in ["customer-service-agent", "treasury-copilot", "esg-copilot"]:
+    _path = str(config.SPECIALISTS_DIR / _folder)
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
+
+NEW_LABELS.update({"csr": "Customer Service Agent", "treasury": "Treasury Copilot", "esg": "ESG & CSRD Copilot"})
+
+
+def csr_facts(partners: list[str]) -> list[str]:
+    from csr.agent import kpis
+    k = kpis()
+    return [f"{k['resolved_by_agent_pct']} % of {k['tickets']} tickets resolved by the agent; {k['waiting_for_approval']} credit waiting for approval; "
+            f"{k['handed_over']} handed over. Cost {k['cost_eur']:,.0f} EUR instead of {k['cost_all_human_eur']:,.0f} EUR."]
+
+
+def treasury_facts(partners: list[str]) -> list[str]:
+    from treasury import analytics as tr
+    p = tr.plan()
+    first = p[p["below_buffer"]]
+    return [f"13-week cash forecast: lowest balance {int(p['closing'].min()):,} EUR; first week below the 300k buffer: "
+            f"{int(first['week'].min()) if len(first) else 'none'} (payroll + VAT + the new machine + Becker's blocked invoices)."]
+
+
+def esg_facts(partners: list[str]) -> list[str]:
+    from esg import analytics as es
+    e = es.emissions()
+    return [f"Scope 1 {e['scope1_t']:,} t, Scope 2 location {e['scope2_location_t']:,} t / market {e['scope2_market_t']:,} t, Scope 3 {e['scope3_t']:,} t.",
+            f"Data quality: {len(es.data_quality())} issues (a unit error, a missing month, expired green certificates); "
+            "the claim '100 % green electricity' fails the audit."]
+
+
+NEW_FACTS.update({"csr": csr_facts, "treasury": treasury_facts, "esg": esg_facts})
+NEW_AREAS.update({"service_resolution": "Service Resolution", "treasury": "Treasury", "esg_reporting": "ESG Reporting"})
+TOPIC_PARTNERS.update({"cash": "Treasury", "liquidity": "Treasury", "csrd": "ESG Reporting", "emission": "ESG Reporting", "ticket": "Service Resolution"})
+
+_base_new_area_scores = new_area_scores
+
+
+def new_area_scores() -> dict:   # noqa: F811  (extends the 4.1 version)
+    from csr.agent import kpis
+    from esg import analytics as es
+    from tower.health import light, score_kpi
+    from treasury import analytics as tr
+    result = _base_new_area_scores()
+    raw = {"service_resolution": (score_kpi(kpis()["resolved_by_agent_pct"], 80, 40), f"{kpis()['resolved_by_agent_pct']} % resolved by the agent"),
+           "treasury": (score_kpi(float(tr.plan()["closing"].min()), 300_000, 0), f"lowest balance {int(tr.plan()['closing'].min()):,} EUR (buffer 300k)"),
+           "esg_reporting": (score_kpi(len(es.data_quality()), 0, 6, False), f"{len(es.data_quality())} data-quality issues before the report")}
+    result.update({k: {"score": round(float(v), 1), "light": light(float(v)), "detail": d} for k, (v, d) in raw.items()})
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Compute the new area scores ONCE, even when many threads ask at the same moment.
+# The company review runs its department workers in parallel; without this lock every worker did the first
+# 12-second calculation at the same time, and one review took about 100 seconds.
+# ---------------------------------------------------------------------------
+import threading as _threading  # noqa: E402
+
+_SCORES_LOCK = _threading.Lock()
+_SCORES_CACHE: dict = {}
+_uncached_new_area_scores = new_area_scores
+
+
+def new_area_scores() -> dict:   # noqa: F811
+    with _SCORES_LOCK:
+        if "scores" not in _SCORES_CACHE:
+            _SCORES_CACHE["scores"] = _uncached_new_area_scores()
+        return {k: dict(v) for k, v in _SCORES_CACHE["scores"].items()}

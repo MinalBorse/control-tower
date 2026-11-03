@@ -22,7 +22,8 @@ def test_approval_writes_actions_reject_writes_none():
 
 def test_specialists_ran_in_parallel_and_findings_were_collected():
     result = run("What did the M-05 breakdown on line 2 cost us?")
-    assert {f["specialist"] for f in result["findings"]} == {"maintenance", "plan_adherence", "otif", "sales", "finance_logistics", "enterprise"}
+    # 4.2: the Becker chain continues into the week-8 cash dip, so Treasury is consulted too
+    assert {f["specialist"] for f in result["findings"]} == {"maintenance", "plan_adherence", "otif", "sales", "finance_logistics", "enterprise", "treasury"}
     log = result["audit_log"]
     assert len(log) == len(set(log))
 

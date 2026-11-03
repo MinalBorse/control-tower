@@ -28,6 +28,7 @@ Sales and EBIT are monthly numbers, so they are the same in every week of Octobe
 Traffic light: green >= 85, amber >= 65, red below 65.
 """
 
+import threading
 from functools import lru_cache
 
 from tower import config
@@ -40,7 +41,13 @@ AREAS = [a for division in config.DIVISIONS.values() for a in division]
 AREA_LABELS = {"machines": "Maintenance", "production": "Production", "deliveries": "Deliveries", "sales": "Sales",
                "finance": "Finance", "stock": "Stock", "pallets": "Pallets",
                **{d: spec["name"] for d, spec in DEPARTMENTS.items()}}
-from tower.specialists_plus import NEW_AREAS, new_area_scores  # noqa: E402  (Control Tower 4.1)
+from tower import specialists_plus as _plus  # noqa: E402  (Control Tower 4.1 and 4.2)
+NEW_AREAS = _plus.NEW_AREAS
+
+
+def new_area_scores():
+    return _plus.new_area_scores()
+
 AREA_LABELS.update(NEW_AREAS)
 DIVISION_LABELS = {"operations": "Operations", "supply_chain": "Supply chain", "commercial": "Commercial", "corporate": "Corporate"}
 WEEK_TO_MAINTENANCE_DAY = {1: 9, 2: 16, 3: 23, 4: 30}   # the maintenance replay day at the end of each week
@@ -65,8 +72,23 @@ def _avg(*values) -> float:
     return round(sum(values) / len(values), 1)
 
 
-@lru_cache(maxsize=None)
+_AREA_LOCK = threading.Lock()   # replaces @lru_cache: that cache is not safe when 27 threads miss it at the same moment
+_AREA_CACHE: dict[int, dict] = {}
+
+
 def area_scores(week: int) -> dict:
+    """Score and the KPIs behind it, for every area, at the end of one October week (computed ONCE per week).
+
+    WHY the cache and the lock? The company review runs 27 department workers in parallel, and each one asked for
+    ALL areas just to read its own. Without the cache that meant 27 full calculations at the same time: one review
+    took about 110 seconds (the sales variance alone ran 3,265 times)."""
+    with _AREA_LOCK:
+        if week not in _AREA_CACHE:
+            _AREA_CACHE[week] = _area_scores_uncached(week)
+        return {k: dict(v) for k, v in _AREA_CACHE[week].items()}
+
+
+def _area_scores_uncached(week: int) -> dict:
     """Score and the KPIs behind it, for every area, at the end of one October week."""
     day = WEEK_TO_MAINTENANCE_DAY[week]
     severities = [analyze_machine(get_sensors(), m, up_to_day=day).severity for m in MACHINES]

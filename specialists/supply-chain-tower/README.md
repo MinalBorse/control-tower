@@ -41,6 +41,19 @@ Capstone project, Turing College AI Engineering. **Release 1** of 2 ([section 17
 
 ---
 
+## Release 2 (new)
+
+Open the **Release 2 lab** page.
+
+| Feature | How | Result |
+|---|---|---|
+| **Live news in the pipeline** | fetched items go through the SAME checks as planted news, incl. the structured second sources | a live Lager AG item is verified by the credit downgrade; the name-alike company is rejected |
+| **Supplier outreach** | drafts to every red supplier, sent only after approval; replies read by code (simulated in the demo) | Formosa's restart date updates its recovery time 18 → 6 days; Lager AG's silence is escalated |
+| **Working capital vs safety stock** | extra days of stock cost 12 % a year; they pay off only where recovery outlasts our stock | extra stock for SB-12-SET, H-2, C-12 and M-7; none where there is no gap |
+| **Conflict minerals (3TG)** | which raw materials are tin, tantalum, tungsten or gold, which smelter, and its status on a (synthetic) conformance list | Bangka Tin Works is not conformant, and its tin reaches P-A |
+
+**Bugs found:** live news first ignored the credit agency as a second source; and a rumour about a fire at Elbe Steel was "confirmed" by an article about its solar roof, so a second source must now report the same kind of event. **31 tests.**
+
 ## 1. Quick start
 
 ```bash

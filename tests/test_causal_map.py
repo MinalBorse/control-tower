@@ -7,7 +7,7 @@ from tower import causal_map
 
 def test_every_event_is_verified():
     assert all(e.verified for e in causal_map.events().values())
-    assert len(causal_map.events()) == 51
+    assert len(causal_map.events()) == 54
 
 
 @pytest.mark.parametrize("chain_id, impact", [("becker", -15878.88), ("schulz", -19600.0), ("fischer", 5801.77)])
@@ -26,7 +26,7 @@ def test_chains_and_specialists_for_partners():
     assert [c["id"] for c in causal_map.chains_for(["Hartmann"])] == ["fischer"]
     assert [c["id"] for c in causal_map.chains_for(["Weber"])] == ["nordlog"]
     assert causal_map.specialists_for(["Weber"]) == ["finance_logistics", "otif"]
-    assert causal_map.specialists_for(["M-05"]) == ["enterprise", "finance_logistics", "maintenance", "otif", "plan_adherence", "sales"]
+    assert causal_map.specialists_for(["M-05"]) == ["enterprise", "finance_logistics", "maintenance", "otif", "plan_adherence", "sales", "treasury"]
 
 
 def test_specificity_rule():

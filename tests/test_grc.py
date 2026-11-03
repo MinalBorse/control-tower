@@ -3,7 +3,7 @@
 from tower import grc
 
 
-def test_four_new_copilots_report():
+def test_every_newer_copilot_reports():
     assert set(grc.copilot_status()["copilot"]) == set(grc.NEW_COPILOTS.values())
 
 

@@ -38,7 +38,8 @@ from tower.warnings import all_warnings
 CORE_COPILOT = {"machines": "maintenance", "production": "plan_adherence", "deliveries": "otif", "sales": "sales",
                 "finance": "finance_logistics", "stock": "finance_logistics", "pallets": "finance_logistics",
                 "it_security": "cyber", "supplier_risk": "scrt", "quality_eng": "qse", "order_to_cash": "o2c",
-                "p2p": "procs", "sop": "procs", "service_desk": "procs", "people": "procs"}
+                "p2p": "procs", "sop": "procs", "service_desk": "procs", "people": "procs",
+                "service_resolution": "csr", "treasury": "treasury", "esg_reporting": "esg"}
 CORE_ACTIONS = {
     "machines": ("Plan repairs for the critical machines before the next production peak", "maintenance manager"),
     "production": ("Route every rush order through production planning", "production planner"),
@@ -55,6 +56,9 @@ CORE_ACTIONS = {
     "sop": ("Add a January shift on L3 or move volume", "production planner"),
     "service_desk": ("Let the agent answer order-status tickets", "customer service lead"),
     "people": ("Cut night-shift overtime on L3 and talk to the team", "HR manager"),
+    "service_resolution": ("Approve the waiting credit; let the agent answer routine tickets", "service lead"),
+    "treasury": ("Draw on the credit line for week 8 or move the machine purchase", "CFO"),
+    "esg_reporting": ("Fix the data-quality issues and withdraw the '100 % green' claim", "sustainability manager"),
 }
 SAFETY_FIRST = "ehs"     # company rule: a red Health & Safety department is always priority number one
 MAX_PRIORITIES = 3

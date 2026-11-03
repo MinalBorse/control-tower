@@ -62,7 +62,7 @@ st.session_state.setdefault("runs", {})          # incident id -> latest investi
 st.session_state.setdefault("chat_thread", f"chat-{uuid.uuid4().hex[:8]}")
 st.session_state.setdefault("chat", [])
 
-PAGES = ["Overview", "Alerts", "Incidents", "Attack paths", "MITRE ATT&CK", "Identity", "Network & OT", "Posture",
+PAGES = ["Overview", "Release 2 lab", "Alerts", "Incidents", "Attack paths", "MITRE ATT&CK", "Identity", "Network & OT", "Posture",
          "Cyber risk in euros", "Compliance & deadlines", "Ask the SOC", "Evaluation", "About"]
 
 with st.sidebar:
@@ -283,6 +283,39 @@ elif page == "Evaluation":
             st.dataframe(models, hide_index=True)
         else:
             st.caption("Model comparison runs in live mode only.")
+
+elif page == "Release 2 lab":
+    from cyber import release2 as r2
+
+    st.title("Release 2 lab")
+    drill, hunt, lab, phish = st.tabs(["Tabletop exercise", "Threat hunting", "Self-improving detections", "Phishing screenshots"])
+    with drill:
+        st.caption("A ransomware drill on the planning server. Pick an option per step; code scores it against the playbook.")
+        choices = [st.radio(s["step"], list(s["options"]), format_func=lambda k, s=s: s["options"][k][0], key=f"tt{i}") for i, s in enumerate(r2.TABLETOP)]
+        result = r2.score_tabletop(choices)
+        st.metric("Team score", f"{result['score_pct']} %")
+        for f in result["feedback"]:
+            if f["points"] < 3:
+                st.warning(f"Better: {f['best']}. {f['why']}")
+    with hunt:
+        q = st.text_input("Ask in plain language", "show logins from other countries")
+        h = r2.run_hunt(q)
+        st.json(h["spec"])
+        if h["refused"]:
+            st.error("Refused: " + "; ".join(h["refused"]))
+        else:
+            st.dataframe(h["result"], hide_index=True, width="stretch")
+    with lab:
+        st.caption("Rules proposed from INC-002, backtested on 90 days of OT history. Only a rule with 0 false alarms is offered.")
+        st.dataframe(r2.propose_rules(), hide_index=True, width="stretch")
+    with phish:
+        st.caption("Demo mode reads the email's text layer (like an email gateway); live mode can send the screenshot to a vision model.")
+        for email in r2.EMAILS:
+            left, right = st.columns([1.4, 1])
+            left.image(str(r2.render_screenshot(email)))
+            a = r2.analyse_email(email)
+            right.markdown(f"**{a['verdict'].upper()}** (score {a['score']})")
+            right.write(", ".join(a["signs"]) or "no warning signs")
 
 else:
     st.title("About")

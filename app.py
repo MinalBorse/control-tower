@@ -53,7 +53,7 @@ st.session_state.setdefault("chat_thread", f"chat-{uuid.uuid4().hex[:8]}")
 st.session_state.setdefault("chat_history", [])
 st.session_state.setdefault("last_run", None)
 
-PAGES = ["Overview", "Morning briefing", "Departments", "Company review", "Ten copilots", "Governance (GRC)", "Processes", "What-if",
+PAGES = ["Overview", "Morning briefing", "Departments", "Company review", "Specialist copilots", "Governance (GRC)", "Processes", "What-if",
          "Action follow-up", "Early warnings", "Cause chains", "Investigate", "Approvals",
          "Finance & controlling", "Stock & pallets", "Operations", "Ask the supervisor", "Brief", "Action log",
          "Evaluation", "About"]
@@ -164,10 +164,10 @@ elif page == "Company review":
                 st.write("•", line)
 
 # ===========================================================================
-elif page == "Ten copilots":
+elif page == "Specialist copilots":
     from tower.grc import copilot_status
 
-    ui.page_header("Ten copilots", "Control Tower 4.0: the six original copilots plus Cyber Defense, Supply Chain, Quality & Service and Order-to-Cash.")
+    ui.page_header("Specialist copilots", "Control Tower 4.2: fourteen copilots. Here are the eight newer ones; the six originals are on the Overview.")
     show(charts.copilot_scores())
     st.dataframe(copilot_status(), hide_index=True, width="stretch")
     st.caption("Each copilot is a full project in specialists/, with its own data, agents, tests and read-only MCP server.")

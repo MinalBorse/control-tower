@@ -103,6 +103,24 @@ def ask_processes(question: str) -> str:
 
 
 @tool
+def ask_service_agent(question: str) -> str:
+    """Ask the Customer Service Agent about ticket resolution and credits."""
+    return _ask("csr", question)
+
+
+@tool
+def ask_treasury(question: str) -> str:
+    """Ask the Treasury Copilot about the 13-week cash forecast."""
+    return _ask("treasury", question)
+
+
+@tool
+def ask_esg(question: str) -> str:
+    """Ask the ESG & CSRD Copilot about emissions, data quality and materiality."""
+    return _ask("esg", question)
+
+
+@tool
 def get_health() -> str:
     """Company health score (0-100) per area and overall, its weekly trend, and the early warnings."""
     from tower.health import overall, trend
@@ -129,7 +147,7 @@ def get_cockpit() -> str:
 
 
 SUPERVISOR_TOOLS = [get_cause_chains, ask_maintenance, ask_plan_adherence, ask_otif, ask_sales, ask_finance_logistics,
-                    ask_business_functions, ask_cyber, ask_supply_chain, ask_quality, ask_order_to_cash, ask_processes,
+                    ask_business_functions, ask_cyber, ask_supply_chain, ask_quality, ask_order_to_cash, ask_processes, ask_service_agent, ask_treasury, ask_esg,
                     get_cockpit, get_health]
 
 

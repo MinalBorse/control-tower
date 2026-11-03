@@ -31,6 +31,9 @@ SERVERS = {
     "qse": ("quality-service-center", "qse"),
     "o2c": ("order-to-cash", "o2c"),
     "procs": ("process-suite", "procs"),
+    "csr": ("customer-service-agent", "csr"),
+    "treasury": ("treasury-copilot", "treasury"),
+    "esg": ("esg-copilot", "esg"),
 }
 
 

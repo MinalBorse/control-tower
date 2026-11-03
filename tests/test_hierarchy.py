@@ -7,13 +7,13 @@ from tower.hierarchy import rank_priorities, resume_review, run_review
 
 def test_every_department_reviewed_once_in_four_division_teams():
     result = evaluation.evaluate_hierarchy()
-    assert result["divisions"] == 4 and result["departments_reviewed"] == 24 and result["each_department_once"]
+    assert result["divisions"] == 4 and result["departments_reviewed"] == 27 and result["each_department_once"]
 
 
 def test_safety_first_and_only_red_departments():
     result = evaluation.evaluate_hierarchy()
     assert result["safety_first"] and result["all_priorities_red"]
-    assert result["priorities"] == ["Health & Safety", "Marketing", "Customer Service"]
+    assert result["priorities"] == ["Health & Safety", "Treasury", "Marketing"]      # 4.2: the week-8 cash gap is red
 
 
 def test_rank_without_a_safety_problem_is_lowest_score_first():

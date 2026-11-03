@@ -17,6 +17,7 @@ so you can see how much warning it would have given.
     W-DEPT      a business-function KPI is in the red, or falling two weeks in a row (9 departments)
 """
 
+import threading
 from dataclasses import asdict, dataclass
 
 from tower.specialists import MACHINES, analyze_machine, ent, fin, get_sensors, otif_kpis, sales_analytics
@@ -191,6 +192,17 @@ def _new_copilot_warnings() -> list[Warning]:
     for r in procs.sop_plan().query("overload").itertuples():
         found.append(Warning("W-SOP", "sop", "medium", f"{r.line} {r.month}", f"{r.line} overloaded in {r.month}",
                              f"{r.utilisation_pct} % of capacity", "3 months ahead", "Add a shift or move volume", "production planner"))
+    from esg import analytics as es
+    from treasury import analytics as tr
+    p = tr.plan()
+    if p["below_buffer"].any():
+        week = int(p[p["below_buffer"]]["week"].min())
+        found.append(Warning("W-CASH", "treasury", "high", f"week {week}", f"Cash below the buffer in week {week}",
+                             f"closing {int(p.loc[p['week'] == week, 'closing'].iloc[0]):,} EUR (buffer 300k)", f"{week} weeks ahead",
+                             "Draw on the credit line or move the machine", "CFO"))
+    if not es.audit(es.draft_report())[-1]["ok"]:
+        found.append(Warning("W-ESG", "esg_reporting", "medium", "green claim", "A sustainability claim fails the audit",
+                             "certificates cover only January-June", "before publishing", "Withdraw the claim", "sustainability manager"))
     team = procs.attrition_by_team().iloc[0]
     found.append(Warning("W-PEOPLE", "people", "medium", team["team"], f"Attrition risk highest in {team['team']}",
                          f"average risk {team['avg_risk']}, overtime {team['overtime']} h/month", "today", "Reduce overtime, talk to the team", "HR manager"))
@@ -201,6 +213,15 @@ RULES = [_new_copilot_warnings, _department_warnings, _machine_warnings, _spare_
          _supplier_warnings, _stock_trend_warnings, _pallet_warnings, _forecast_warnings]
 
 
+_WARNINGS_LOCK = threading.Lock()
+_WARNINGS_CACHE: list = []
+
+
 def all_warnings() -> list[dict]:
-    warnings = [w for rule in RULES for w in rule()]
-    return [asdict(w) for w in sorted(warnings, key=lambda w: (SEVERITY_ORDER[w.severity], w.area, w.subject))]
+    """Every warning, computed ONCE. The company review's 27 parallel department workers each asked for all warnings;
+    without the cache and lock that was 27 full runs of every rule at the same time."""
+    with _WARNINGS_LOCK:
+        if not _WARNINGS_CACHE:
+            warnings = [w for rule in RULES for w in rule()]
+            _WARNINGS_CACHE.extend(asdict(w) for w in sorted(warnings, key=lambda w: (SEVERITY_ORDER[w.severity], w.area, w.subject)))
+        return [dict(w) for w in _WARNINGS_CACHE]

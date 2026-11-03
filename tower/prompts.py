@@ -16,6 +16,9 @@ Specialists:
 - scrt: supplier risk, multi-tier network, LkSG, Scope 3
 - qse: SPC, gauges, warranty, recalls, 8D
 - o2c: order margins, discounts, picking, trucks, customs, currency
+- csr: customer tickets resolved end to end
+- treasury: 13-week cash forecast, liquidity
+- esg: CSRD reporting, emissions, data quality
 - procs: invoices (three-way match), S&OP capacity, scheduling, service desk tickets, attrition
 
 Names found in the question by code: {partners}

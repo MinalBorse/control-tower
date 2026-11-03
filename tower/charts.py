@@ -28,7 +28,8 @@ LIGHT = {"green": GREEN, "amber": AMBER, "red": RED}
 COPILOT = {"maintenance": "#5B7FA3", "plan_adherence": "#7A5C99", "otif": "#1D8C74", "sales": "#B07A1A",
            "finance_logistics": "#9B4D5E", "enterprise": "#6B7A2E",
            # Control Tower 4.1: the five newer copilots
-           "cyber": "#4C6E91", "scrt": "#3E8E7E", "qse": "#8E6C3E", "o2c": "#B5652B", "procs": "#6B5B95"}
+           "cyber": "#4C6E91", "scrt": "#3E8E7E", "qse": "#8E6C3E", "o2c": "#B5652B", "procs": "#6B5B95",
+           "csr": "#2E86AB", "treasury": "#5D737E", "esg": "#4E8C3A"}
 KIND = {"revenue": "#B07A1A", "cost": RED, "cash": "#9B4D5E", "stock": "#5B7FA3", "pallets": "#7A8A96"}
 FONT = "Barlow, 'Segoe UI', Arial, sans-serif"
 TITLE_FONT = "'Barlow Condensed', 'Arial Narrow', Arial, sans-serif"
@@ -139,7 +140,7 @@ def cause_sankey() -> go.Figure:
     return _layout(figure, "How problems travelled between the copilots (width = money affected)", height=560)
 
 
-LANES = {"procs": 10, "o2c": 9, "qse": 8, "scrt": 7, "cyber": 6, "enterprise": 5, "finance_logistics": 4, "maintenance": 3, "otif": 2,
+LANES = {"esg": 13, "treasury": 12, "csr": 11, "procs": 10, "o2c": 9, "qse": 8, "scrt": 7, "cyber": 6, "enterprise": 5, "finance_logistics": 4, "maintenance": 3, "otif": 2,
          "plan_adherence": 1, "sales": 0}
 
 
@@ -354,7 +355,8 @@ def copilot_scores():
     s = copilot_status()
     colours = [LIGHT["green"] if v >= 85 else LIGHT["amber"] if v >= 65 else LIGHT["red"] for v in s["score"]]
     fig = go.Figure(go.Bar(x=s["copilot"], y=s["score"], marker_color=colours, text=s["headline"], textposition="outside"))
-    return _layout(fig, "The four new copilots: health and headline", height=340, yaxis={"range": [0, 120]})
+    fig.update_traces(textposition="inside", insidetextanchor="start", textfont={"size": 10})
+    return _layout(fig, "The eight newer copilots: health score (hover for the headline)", height=380, yaxis={"range": [0, 110]})
 
 
 

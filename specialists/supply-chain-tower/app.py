@@ -56,7 +56,7 @@ st.session_state.setdefault("runs", {})
 st.session_state.setdefault("chat", [])
 st.session_state.setdefault("thread", f"chat-{uuid.uuid4().hex[:8]}")
 
-PAGES = ["Overview", "World map", "Network", "Resilience", "News & verification", "Hazards & ports", "Financial health",
+PAGES = ["Overview", "Release 2 lab", "World map", "Network", "Resilience", "News & verification", "Hazards & ports", "Financial health",
          "ESG & emissions", "LkSG due diligence", "Mitigation optimizer", "Risk cases", "Evidence report", "Ask the tower",
          "Live data", "Evaluation", "About"]
 
@@ -282,6 +282,30 @@ elif page == "Evaluation":
                ("Optimizer", f"+{opt['best_gain_eur']:,} €", "best gain over the rule of thumb", "green"),
                ("Cases", f"{swarm['closed']} closed", f"{swarm['waiting']} waiting for approval", None)])
         st.dataframe(pd.DataFrame(swarm["rows"]), hide_index=True, width="stretch")
+
+elif page == "Release 2 lab":
+    from scrt import release2 as r2
+
+    st.title("Release 2 lab")
+    live, outreach, stock, minerals = st.tabs(["Live news pipeline", "Supplier outreach", "Working capital", "Conflict minerals"])
+    with live:
+        st.caption("Live items go through the same checks as planted news. Example items below; with USE_LIVE_DATA=true real headlines are added.")
+        items = [{"title": "Lager AG misses bank deadline", "outlet": "Live Wire", "date": "2026-11-01", "mentioned_name": "Lager AG", "country": "DE", "topic": "financial"},
+                 {"title": "Kontakt Systems AG expands", "outlet": "Live Wire", "date": "2026-11-02", "mentioned_name": "Kontakt Systems AG", "country": "CH", "topic": "financial"},
+                 {"title": "Rumour: fire at Elbe Steel", "outlet": "Blog", "date": "2026-11-02", "mentioned_name": "Elbe Steel", "country": "DE", "topic": "fire"}]
+        st.dataframe(r2.verify_external(items), hide_index=True, width="stretch")
+    with outreach:
+        st.caption("Drafts for every red supplier; nothing is sent without approval. Replies are SIMULATED in the demo.")
+        st.dataframe(r2.outreach_drafts(), hide_index=True, width="stretch")
+        st.dataframe(r2.read_replies(), hide_index=True, width="stretch")
+    with stock:
+        st.caption("Extra safety stock costs 12 % a year; it pays off only where recovery outlasts our stock.")
+        show(charts.go.Figure(charts.go.Bar(x=r2.safety_stock()["component"], y=r2.safety_stock()["net_value_eur_per_year"], marker_color=charts.TEAL)).update_layout(
+            title="Net value of the best extra safety stock (EUR per year)", height=320))
+        st.dataframe(r2.safety_stock(), hide_index=True, width="stretch")
+    with minerals:
+        st.caption("3TG minerals in the chain and their smelter status (synthetic conformance list).")
+        st.dataframe(r2.conflict_minerals(), hide_index=True, width="stretch")
 
 else:
     st.title("About")

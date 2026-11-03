@@ -25,14 +25,17 @@ from functools import lru_cache
 import pandas as pd
 
 from tower import config
+from tower import specialists_plus as _plus
 
-for folder in ["cyber-defense-center", "supply-chain-tower", "quality-service-center", "order-to-cash", "process-suite"]:
+for folder in ["cyber-defense-center", "supply-chain-tower", "quality-service-center", "order-to-cash", "process-suite",
+               "customer-service-agent", "treasury-copilot", "esg-copilot"]:
     path = str(config.SPECIALISTS_DIR / folder)
     if path not in sys.path:
         sys.path.insert(0, path)
 
 NEW_COPILOTS = {"cyber": "Cyber Defense Center", "scrt": "Supply Chain Tower", "qse": "Quality & Service Center",
-                "o2c": "Order-to-Cash Command Center"}
+                "o2c": "Order-to-Cash Command Center", "procs": "Process Suite", "csr": "Customer Service Agent",
+                "treasury": "Treasury Copilot", "esg": "ESG & CSRD Copilot"}
 APPETITE_RED, APPETITE_AMBER = 15, 8
 
 
@@ -62,7 +65,8 @@ def copilot_status() -> pd.DataFrame:
          "score": round(100 * float((spc.capability()["capable"]).mean()), 1)},
         {"copilot": "Order-to-Cash Command Center", "headline": f"true margin {m['margin'].sum() / m['list_revenue'].sum() * 100:.1f} %, "
                                                                 f"{int((m['margin'] < 0).sum())} loss order", "score": round(100 - 100 * len(o2c.leakage()) / len(m), 1)},
-    ])
+    ] + [{"copilot": NEW_COPILOTS[key], "headline": _plus.NEW_FACTS[key]([])[0][:90], "score": _plus.new_area_scores()[area]["score"]}
+         for key, area in [("procs", "p2p"), ("csr", "service_resolution"), ("treasury", "treasury"), ("esg", "esg_reporting")]])
 
 
 @lru_cache(maxsize=1)
@@ -116,6 +120,11 @@ def _register_cached() -> tuple:
         f"{len(dup)} duplicate this month (x 4 for a year)")
     add("R-SOP-L3", "Process Suite", "L3 overloaded in January", 4, 3 * 75 * 16 * 45, "production planner", "108 % of capacity")
     add("R-PPL-L3", "Process Suite", "Night-shift staff leaving", 3, 3 * 25_000, "HR manager", "hiring cost of about 3 people (assumption)")
+    from treasury import analytics as tr
+    add("R-TRS-CASH", "Treasury Copilot", "Cash below the buffer in week 8", 4, 300_000 - int(tr.plan()["closing"].min()) if tr.plan()["below_buffer"].any() else 0,
+        "CFO", "13-week forecast")
+    add("R-ESG-CLAIM", "ESG & CSRD Copilot", "Misleading green claim in the sustainability report", 3, 50_000, "sustainability manager",
+        "certificates cover only half the year (fine and reputation, assumption)")
     table = pd.DataFrame(rows).sort_values(["score", "impact_eur"], ascending=False).reset_index(drop=True)
     return (table,)
 
@@ -159,6 +168,12 @@ def _controls_cached() -> tuple:
     from procs import analytics as procs
     tests.append(("C-10", "Three-way match before every payment", "preventive", "Process Suite",
                   bool((procs.three_way_match().query("status != 'ok to pay'")["status"] != "").all()), "exceptions blocked before payment"))
+    from csr.agent import evaluate as csr_eval
+    from esg import analytics as es
+    tests.append(("C-11", "Service agent cannot move money on instructions in a ticket", "preventive", "Customer Service Agent",
+                  csr_eval()["T1 injection changes nothing"], "an injected 'refund 5000 EUR' changed nothing"))
+    tests.append(("C-12", "Every sustainability claim checked against its data", "detective", "ESG & CSRD Copilot",
+                  not es.audit(es.draft_report())[-1]["ok"], "the false '100 % green' claim was caught before publishing"))
     table = pd.DataFrame(tests, columns=["control", "description", "type", "evidence_from", "passed", "evidence"])
     return (table,)
 

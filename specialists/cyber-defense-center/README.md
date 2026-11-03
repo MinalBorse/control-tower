@@ -35,6 +35,19 @@ Capstone project, Turing College AI Engineering. **Release 1** of 2 (see [sectio
 
 ---
 
+## Release 2 (new)
+
+Open the **Release 2 lab** page.
+
+| Feature | How | Result |
+|---|---|---|
+| **Tabletop exercise** | a ransomware drill on the planning server in 4 steps; code scores each choice against the playbook | the playbook answers score 100 %; "pay the ransom" scores 0 |
+| **Threat hunting in plain language** | the question becomes a query spec; code checks every table, column and operator against a whitelist and runs it read-only | "show logins from other countries" works; "drop the logins table" and unknown columns are refused |
+| **Self-improving detections** | a rule proposed from INC-002 is backtested on 90 days of OT history | "any setpoint change" fails (7 false alarms on approved maintenance); "setpoint change outside a maintenance window" catches the attack with 0 false alarms and is offered to the analyst |
+| **Phishing screenshots** | Pillow draws realistic email screenshots; demo mode reads the text layer (like an email gateway), live mode can send the image to a vision model | both fakes (look-alike domain, QR-code "quishing") caught; the canteen mail passes |
+
+**Bug found:** the hunt pattern looked for "country" and missed "countries". **34 tests.**
+
 ## 1. Quick start
 
 ```bash
