@@ -121,6 +121,36 @@ def ask_esg(question: str) -> str:
 
 
 @tool
+def ask_legal(question: str) -> str:
+    """Ask the Legal & Contracts Copilot about contracts, deadlines and risky clauses."""
+    return _ask("legal", question)
+
+
+@tool
+def ask_tax(question: str) -> str:
+    """Ask the Tax Copilot about VAT treatment and filing deadlines."""
+    return _ask("tax", question)
+
+
+@tool
+def ask_engineering(question: str) -> str:
+    """Ask the Engineering & PLM Copilot about design changes and product revisions."""
+    return _ask("plm", question)
+
+
+@tool
+def ask_energy(question: str) -> str:
+    """Ask the Energy Optimisation Copilot about electricity cost and moving flexible loads."""
+    return _ask("energy", question)
+
+
+@tool
+def ask_strategy(question: str) -> str:
+    """Ask the Strategy & Targets Copilot about objectives and key results."""
+    return _ask("strategy", question)
+
+
+@tool
 def get_health() -> str:
     """Company health score (0-100) per area and overall, its weekly trend, and the early warnings."""
     from tower.health import overall, trend
@@ -147,7 +177,7 @@ def get_cockpit() -> str:
 
 
 SUPERVISOR_TOOLS = [get_cause_chains, ask_maintenance, ask_plan_adherence, ask_otif, ask_sales, ask_finance_logistics,
-                    ask_business_functions, ask_cyber, ask_supply_chain, ask_quality, ask_order_to_cash, ask_processes, ask_service_agent, ask_treasury, ask_esg,
+                    ask_business_functions, ask_cyber, ask_supply_chain, ask_quality, ask_order_to_cash, ask_processes, ask_service_agent, ask_treasury, ask_esg, ask_legal, ask_tax, ask_engineering, ask_energy, ask_strategy,
                     get_cockpit, get_health]
 
 

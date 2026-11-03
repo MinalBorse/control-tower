@@ -34,6 +34,11 @@ SERVERS = {
     "csr": ("customer-service-agent", "csr"),
     "treasury": ("treasury-copilot", "treasury"),
     "esg": ("esg-copilot", "esg"),
+    "legal": ("legal-copilot", "legal"),
+    "tax": ("tax-copilot", "tax"),
+    "plm": ("plm-copilot", "plm"),
+    "energy": ("energy-copilot", "energy"),
+    "strategy": ("strategy-copilot", "strategy"),
 }
 
 

@@ -17,6 +17,11 @@ Specialists:
 - qse: SPC, gauges, warranty, recalls, 8D
 - o2c: order margins, discounts, picking, trucks, customs, currency
 - csr: customer tickets resolved end to end
+- legal: contracts, deadlines, risky clauses
+- tax: VAT treatment, filing deadlines
+- plm: design changes, product revisions, bill of materials
+- energy: electricity cost, moving flexible loads
+- strategy: objectives and key results
 - treasury: 13-week cash forecast, liquidity
 - esg: CSRD reporting, emissions, data quality
 - procs: invoices (three-way match), S&OP capacity, scheduling, service desk tickets, attrition

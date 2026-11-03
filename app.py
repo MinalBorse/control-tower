@@ -53,10 +53,10 @@ st.session_state.setdefault("chat_thread", f"chat-{uuid.uuid4().hex[:8]}")
 st.session_state.setdefault("chat_history", [])
 st.session_state.setdefault("last_run", None)
 
-PAGES = ["Overview", "Morning briefing", "Departments", "Company review", "Specialist copilots", "Governance (GRC)", "Processes", "What-if",
+PAGES = ["Overview", "My view", "Intelligence", "Scenarios", "Meeting mode", "Morning briefing", "Departments", "Company review", "Specialist copilots", "Governance (GRC)", "Processes", "What-if",
          "Action follow-up", "Early warnings", "Cause chains", "Investigate", "Approvals",
          "Finance & controlling", "Stock & pallets", "Operations", "Ask the supervisor", "Brief", "Action log",
-         "Evaluation", "About"]
+         "Shared calendar", "Lessons learned", "Ask by voice", "Evaluation", "About"]
 EXAMPLES = ["What did the M-05 breakdown on line 2 cost us?", "Why did we lose part of Fischer's business?",
             "Why was there a near miss in safety on line 3?", "Is the marketing campaign paying off?",
             "Why was Schulz below budget in October?", "Is Ben's sales forecast reliable?",
@@ -64,8 +64,22 @@ EXAMPLES = ["What did the M-05 breakdown on line 2 cost us?", "Why did we lose p
 
 with st.sidebar:
     st.markdown('<div class="wn-brand">Werk Nord<br>Control Tower</div>'
-                '<div class="wn-sub">24 departments, eleven copilots, one governed view</div>', unsafe_allow_html=True)
-    page = st.radio("Navigation", PAGES, label_visibility="collapsed")
+                '<div class="wn-sub">32 departments, nineteen copilots, one governed view</div>', unsafe_allow_html=True)
+    from tower.i18n import t
+    st.selectbox("Language / Sprache", ["English", "Deutsch"], key="language")
+    # key="nav_page": keeps the selected page when the language (and so the labels) change
+    page = st.radio("Navigation", PAGES, label_visibility="collapsed", format_func=t, key="nav_page")
+    # REAL sign-in (optional): switches on only when .streamlit/secrets.toml has an [auth] section (see docs/SIGN_IN.md).
+    try:
+        auth_configured = "auth" in st.secrets
+    except Exception:
+        auth_configured = False
+    if auth_configured:
+        if not st.user.is_logged_in:
+            st.button("Log in", on_click=st.login)
+        else:
+            st.caption(f"Signed in: {st.user.get('email', '')}")
+            st.button("Log out", on_click=st.logout)
     st.markdown("---")
     if config.DEMO_MODE:
         st.caption("Demo mode: no API key. Everything works with rules and the verified cause map; "
@@ -167,7 +181,7 @@ elif page == "Company review":
 elif page == "Specialist copilots":
     from tower.grc import copilot_status
 
-    ui.page_header("Specialist copilots", "Control Tower 4.2: fourteen copilots. Here are the eight newer ones; the six originals are on the Overview.")
+    ui.page_header("Specialist copilots", "Control Tower 4.4: nineteen copilots. Here are the thirteen newer ones; the six originals are on the Overview.")
     show(charts.copilot_scores())
     st.dataframe(copilot_status(), hide_index=True, width="stretch")
     st.caption("Each copilot is a full project in specialists/, with its own data, agents, tests and read-only MCP server.")
@@ -194,6 +208,63 @@ elif page == "Governance (GRC)":
     st.dataframe(control_tests(), hide_index=True, width="stretch")
     st.markdown("**Audit findings**")
     st.dataframe(audit_findings(), hide_index=True, width="stretch")
+
+# ===========================================================================
+elif page == "My view":
+    from tower import intelligence as it
+
+    ui.page_header("My view", "The departments and warnings that matter most for one role.")
+    who = st.selectbox("Show the view for", list(it.ROLE_VIEWS))
+    view = it.role_view(who)
+    ui.tiles([(d["department"], f"{d['score']:.0f}", d["detail"][:60], d["light"]) for d in view["departments"]])
+    explain_area = st.selectbox("Explain a score", it.ROLE_VIEWS[who], format_func=lambda a: AREA_LABELS.get(a, a))
+    st.json(it.explain(explain_area))
+    st.markdown(f"**Warnings for this role ({len(view['warnings'])})**")
+    st.dataframe(pd.DataFrame(view["warnings"]), hide_index=True, width="stretch")
+
+# ===========================================================================
+elif page == "Intelligence":
+    from tower import intelligence as it
+
+    ui.page_header("Intelligence", "New links to confirm, root causes worth fixing first, the health forecast and unusual patterns.")
+    st.subheader("Proposed new cause links")
+    st.caption("Same specific partner, cause before effect, a plausible direction, and NOT already explained by a chain. A person confirms or rejects.")
+    st.dataframe(it.discover_links(), hide_index=True, width="stretch")
+    st.subheader("Root causes ranked by the money a fix would have avoided")
+    st.dataframe(it.rank_root_causes(), hide_index=True, width="stretch")
+    st.subheader("Health forecast (4 weeks, damped trend)")
+    cf = it.company_forecast()
+    st.metric("Company health in 4 weeks if nothing changes", cf["forecast"], round(cf["forecast"] - cf["now"], 1))
+    st.dataframe(it.forecast(), hide_index=True, width="stretch")
+    st.subheader("Unusual pattern across divisions")
+    for a in it.anomalies():
+        st.warning(f"Week {a['week']}: {len(a['departments'])} departments in {len(a['divisions'])} divisions dropped 15+ points together: "
+                   + ", ".join(f"{k} (-{v})" for k, v in a["departments"].items()))
+
+# ===========================================================================
+elif page == "Scenarios":
+    from tower import intelligence as it
+
+    ui.page_header("Scenarios", "What happens if...? Computed by the copilots' own code.")
+    weeks = st.slider("Typhoon closes Kaohsiung for (weeks)", 1, 6, 1)
+    st.json(it.scenario_typhoon(weeks))
+    extra = st.slider("Hartmann orders more (%)", 0, 50, 20, step=5)
+    st.json(it.scenario_hartmann(extra))
+    st.json(it.scenario_becker_never_pays())
+
+# ===========================================================================
+elif page == "Meeting mode":
+    from tower import intelligence as it
+
+    ui.page_header("Meeting mode", "The weekly management review as slides, and the briefing as a notification.")
+    if st.button("Create the weekly review slides", type="primary"):
+        path = it.meeting_deck()
+        st.download_button("Download weekly_review.pptx", path.read_bytes(), file_name="weekly_review.pptx")
+    channel = st.radio("Send the morning briefing to", ["teams", "email"], horizontal=True)
+    if st.button("Send the briefing"):
+        result = it.notify(channel)
+        (st.info if result["dry_run"] else st.success)("Dry run: nothing was sent (set TEAMS_WEBHOOK_URL or SMTP settings in .env)." if result["dry_run"] else "Sent.")
+        st.json(result)
 
 # ===========================================================================
 elif page == "Morning briefing":
@@ -448,6 +519,56 @@ elif page == "Action log":
     if log:
         st.markdown("**Audit log**")
         st.dataframe(pd.DataFrame(log), hide_index=True, width="stretch")
+
+# ===========================================================================
+elif page == "Shared calendar":
+    from tower.calendar_map import WEEKS, shared_calendar
+
+    ui.page_header("Shared calendar", "Every copilot's story on the tower's October 2026 calendar.")
+    st.dataframe(pd.DataFrame([{"week": w, "from": a, "to": b} for w, (a, b) in WEEKS.items()]), hide_index=True, width="stretch")
+    st.dataframe(shared_calendar(), hide_index=True, width="stretch")
+    st.caption("The copilots keep their own data dates; the tower maps them onto weeks 1-4, and says when a story lies before October or ahead.")
+
+# ===========================================================================
+elif page == "Lessons learned":
+    from tower import lessons
+
+    ui.page_header("Lessons learned", "Kept across restarts in a persistent store (storage/lessons.db).")
+    if st.button("Save the approved actions as lessons"):
+        added = 0
+        known = {l["text"] for l in lessons.all_lessons()}
+        for item in memory.get_outbox():
+            text = str(item.get("action") or item.get("text") or item)
+            if text not in known:
+                lessons.remember(text, "action log"); added += 1
+        st.success(f"{added} new lessons saved.")
+    new = st.text_input("Add a lesson")
+    if st.button("Save lesson") and new.strip():
+        lessons.remember(new.strip(), "added by hand")
+        st.success("Lesson saved.")
+    q = st.text_input("Find lessons about", "spare bearing")
+    st.dataframe(pd.DataFrame(lessons.search(q) or lessons.all_lessons()[:20]), hide_index=True, width="stretch")
+
+# ===========================================================================
+elif page == "Ask by voice":
+    from tower import voice
+
+    ui.page_header("Ask by voice", "Record a question; it is turned into text and goes through the same checks as a typed question.")
+    which = voice.backend()
+    if which is None:
+        st.info("Speech-to-text needs a speech model: install faster-whisper (uv add faster-whisper) for local transcription, "
+                "or add OPENAI_API_KEY to .env. See docs/VOICE.md.")
+    else:
+        st.caption(f"Speech model: {which}")
+    audio = st.audio_input("Record your question")
+    if audio is not None and which is not None:
+        text = voice.transcribe(audio.getvalue())
+        st.write("You asked:", text)
+        if text:
+            from tower.workflow import run
+            result = run(text)
+            st.json({k: result.get(k) for k in ("status", "chains") if k in result})
+            st.markdown(str(result.get("answer", {}).get("summary", "")) if isinstance(result.get("answer"), dict) else str(result.get("answer", "")))
 
 # ===========================================================================
 elif page == "Evaluation":

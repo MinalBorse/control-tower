@@ -1,5 +1,7 @@
 # Guide: production readiness
 
+Step-by-step guides: [LIVE_MODE.md](LIVE_MODE.md) · [SIGN_IN.md](SIGN_IN.md) · [DEPLOYMENT.md](DEPLOYMENT.md) · [VOICE.md](VOICE.md) · [SHARED_CORE.md](SHARED_CORE.md)
+
 ## 1. Live mode (most important next step)
 Put `OPENROUTER_API_KEY=...` in `.env`, then run each evaluation, for example
 `uv run python -m tower.evaluation`. Compare demo (rules) with live (agents) and note accuracy, speed and cost in the README.

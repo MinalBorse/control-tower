@@ -39,7 +39,8 @@ CORE_COPILOT = {"machines": "maintenance", "production": "plan_adherence", "deli
                 "finance": "finance_logistics", "stock": "finance_logistics", "pallets": "finance_logistics",
                 "it_security": "cyber", "supplier_risk": "scrt", "quality_eng": "qse", "order_to_cash": "o2c",
                 "p2p": "procs", "sop": "procs", "service_desk": "procs", "people": "procs",
-                "service_resolution": "csr", "treasury": "treasury", "esg_reporting": "esg"}
+                "service_resolution": "csr", "treasury": "treasury", "esg_reporting": "esg",
+                "legal": "legal", "tax": "tax", "engineering": "plm", "energy_cost": "energy", "strategy": "strategy"}
 CORE_ACTIONS = {
     "machines": ("Plan repairs for the critical machines before the next production peak", "maintenance manager"),
     "production": ("Route every rush order through production planning", "production planner"),
@@ -59,6 +60,11 @@ CORE_ACTIONS = {
     "service_resolution": ("Approve the waiting credit; let the agent answer routine tickets", "service lead"),
     "treasury": ("Draw on the credit line for week 8 or move the machine purchase", "CFO"),
     "esg_reporting": ("Fix the data-quality issues and withdraw the '100 % green' claim", "sustainability manager"),
+    "legal": ("Cancel or renegotiate the Nordlog contract before 15 November", "legal counsel"),
+    "tax": ("Correct the VAT on the Vogel and Dupont invoices; file the October return", "tax manager"),
+    "engineering": ("Approve ECR-302 and stop building the old housing revision", "engineering lead"),
+    "energy_cost": ("Move the furnace, compressor and EV charging to cheaper hours", "energy manager"),
+    "strategy": ("Review the off-track key results in the next management meeting", "CEO"),
 }
 SAFETY_FIRST = "ehs"     # company rule: a red Health & Safety department is always priority number one
 MAX_PRIORITIES = 3

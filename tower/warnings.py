@@ -203,6 +203,25 @@ def _new_copilot_warnings() -> list[Warning]:
     if not es.audit(es.draft_report())[-1]["ok"]:
         found.append(Warning("W-ESG", "esg_reporting", "medium", "green claim", "A sustainability claim fails the audit",
                              "certificates cover only January-June", "before publishing", "Withdraw the claim", "sustainability manager"))
+    from legal import analytics as lg
+    from plm import analytics as pl
+    from strategy import analytics as sg
+    from tax import analytics as tx
+    for r in lg.review().itertuples():
+        if "days) or it renews" in r.flags:
+            found.append(Warning("W-LEGAL", "legal", "high", r.counterparty, f"Contract with {r.counterparty} renews automatically soon",
+                                 r.flags, "before the notice deadline", "Cancel or renegotiate", "legal counsel"))
+    wrong = tx.vat_check().query("not ok")
+    if len(wrong):
+        found.append(Warning("W-TAX", "tax", "high", "VAT", f"{len(wrong)} invoices with the wrong VAT treatment",
+                             ", ".join(wrong["customer"]), "before the October return", "Correct the invoices", "tax manager"))
+    for r in pl.changes().query("stuck").itertuples():
+        found.append(Warning("W-ECR", "engineering", "medium", r.ecr, f"Design change {r.ecr} stuck for {r.days_in_stage} days",
+                             r.title, f"since {r.stage_since}", "Decide on the change", "engineering lead"))
+    off = sg.progress().query("status == 'off track'")
+    if len(off):
+        found.append(Warning("W-OKR", "strategy", "medium", "OKRs", f"{len(off)} key results off track",
+                             ", ".join(off["key_result"]), "end of October", "Review in the management meeting", "CEO"))
     team = procs.attrition_by_team().iloc[0]
     found.append(Warning("W-PEOPLE", "people", "medium", team["team"], f"Attrition risk highest in {team['team']}",
                          f"average risk {team['avg_risk']}, overtime {team['overtime']} h/month", "today", "Reduce overtime, talk to the team", "HR manager"))

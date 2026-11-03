@@ -2,9 +2,9 @@
 
 **One system that watches a whole manufacturing company, finds out *why* things go wrong across departments, says what it costs in euros, and lets the right person decide what to do.**
 
-Fourteen specialist AI copilots (maintenance, production, deliveries, sales, finance, cyber security, supply chain, quality, order-to-cash, procurement, customer service, treasury, sustainability and more) report into one tower. The tower links their findings into **cause chains**, scores the health of **27 departments**, raises **early warnings**, runs a **governance layer** (risk register, control tests, audit findings) and keeps a **person in charge of every decision**.
+Nineteen specialist AI copilots (maintenance, production, deliveries, sales, finance, cyber security, supply chain, quality, order-to-cash, procurement, customer service, treasury, sustainability, legal, tax, engineering, energy, strategy and more) report into one tower. The tower links their findings into **cause chains**, scores the health of **32 departments**, raises **early warnings**, runs a **governance layer** (risk register, control tests, audit findings) and keeps a **person in charge of every decision**.
 
-Capstone project, Turing College AI Engineering. Version **4.2**.
+Capstone project, Turing College AI Engineering. Version **4.5**.
 
 > **The one rule of this project**
 > **Code computes every number. AI agents read, route, explain and write. A person with the right role decides.**
@@ -21,7 +21,7 @@ Capstone project, Turing College AI Engineering. Version **4.2**.
 5. [Every page explained](#5-every-page-explained)
 6. [The company and its story (October 2026)](#6-the-company-and-its-story-october-2026)
 7. [Architecture: the big picture](#7-architecture-the-big-picture)
-8. [The fourteen copilots](#8-the-fourteen-copilots)
+8. [The nineteen copilots](#8-the-nineteen-copilots)
 9. [How a question is answered: the investigation graph](#9-how-a-question-is-answered-the-investigation-graph)
 10. [The company review: CEO, division leads, departments](#10-the-company-review-ceo-division-leads-departments)
 11. [The health score](#11-the-health-score)
@@ -93,8 +93,8 @@ uv run streamlit run app.py      # then open http://localhost:8501
 
 | Command | What it does |
 |---|---|
-| `uv run streamlit run app.py` | start the app (21 pages) |
-| `uv run pytest -q` | 65 tower tests (about 70 s; starts 14 MCP servers) |
+| `uv run streamlit run app.py` | start the app (28 pages, English or German) |
+| `uv run pytest -q` | 76 tower tests (about 70 s; starts 19 MCP servers) |
 | `uv run python -m tower.evaluation` | the evaluation against the planted stories |
 | `docker build -t tower . && docker run -p 8501:8501 tower` | run in Docker |
 
@@ -219,7 +219,7 @@ flowchart TB
 
 ---
 
-## 8. The fourteen copilots
+## 8. The nineteen copilots
 
 | # | Copilot | Division | What it knows | Key October finding |
 |---|---|---|---|---|
@@ -237,6 +237,11 @@ flowchart TB
 | 12 | **Customer Service Agent** | Commercial | resolves tickets end to end | 86.3 % resolved by the agent |
 | 13 | **Treasury** | Corporate | 13-week cash forecast | week 8 below the 300k buffer (gap 244,521 EUR) |
 | 14 | **ESG & CSRD** | Corporate | Scope 1/2/3, data quality, materiality, an audited report | the "100 % green" claim fails the audit |
+| 15 | **Legal & Contracts** | Corporate | contracts, notice deadlines, risky clauses | the Nordlog contract renews for 2 years unless cancelled within 12 days |
+| 16 | **Tax** | Corporate | VAT treatment per invoice, filing deadlines (simplified rules) | 3 invoices with the wrong VAT treatment; the October return due in 7 days |
+| 17 | **Engineering & PLM** | Operations | design changes, product revisions, bill of materials | ECR-302 stuck 21 days; 54,000 EUR of housings in an old revision |
+| 18 | **Energy Optimisation** | Operations | moves flexible loads to cheaper hours (exact search) | 17,752 EUR a month (11.8 %), peak 1,950 → 1,200 kW |
+| 19 | **Strategy & Targets** | Corporate | objectives and key results linked to the KPIs | customer OTIF, EBIT margin and security health off track |
 
 Each copilot has its **own README** in `specialists/<name>/README.md` with its full method.
 
@@ -297,7 +302,7 @@ flowchart TD
     PR --> AP["approval"] --> LOG["actions logged"]
 ```
 
-**Ranking rule (code):** only red departments can be priorities; **health and safety always comes first**; then the lowest scores. October result: **Health & Safety, Treasury, Marketing.**
+**Ranking rule (code):** only red departments can be priorities; **health and safety always comes first**; then the lowest scores. October result: **Health & Safety, Strategy, Treasury.**
 
 ---
 
@@ -318,7 +323,7 @@ flowchart LR
 
 | Week | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|
-| Company health | **79.9** | 72.7 | 66.4 | **61.1** |
+| Company health | **74.3** | 68.2 | 62.5 | **58.0** |
 
 | Division (week 4) | Score | Weakest department |
 |---|---|---|
@@ -333,7 +338,7 @@ The eight areas from the newer copilots have no weekly history, so their score i
 
 ## 12. Early warnings
 
-Rules that look at **trends**, so a problem is seen before it becomes a chain. 47 warnings in October (28 high), one per planted signal, **0 false alarms**.
+Rules that look at **trends**, so a problem is seen before it becomes a chain. 51 warnings in October (30 high), one per planted signal, **0 false alarms**.
 
 | Rule | Looks for |
 |---|---|
@@ -354,6 +359,10 @@ Rules that look at **trends**, so a problem is seen before it becomes a chain. 4
 | W-PEOPLE | a team with a high attrition risk |
 | W-CASH | cash below the buffer in the forecast |
 | W-ESG | a sustainability claim that fails the audit |
+| W-LEGAL | a contract about to renew automatically |
+| W-TAX | invoices with the wrong VAT treatment |
+| W-ECR | a design change stuck too long |
+| W-OKR | key results off track |
 
 ---
 
@@ -416,10 +425,10 @@ Impact from the money at risk: under 10k EUR = 1, under 50k = 2, under 100k = 3,
 
 | Result | Value |
 |---|---|
-| Risks in the register | **19**, of which **8 above appetite** |
+| Risks in the register | **22**, of which **8 above appetite** |
 | Biggest risk | field failures of worn-tool housings (Quality): 251,550 EUR, score 25 |
-| Control tests | **12**, effectiveness **58 %** |
-| Audit findings | **5**: backups, MFA on admin accounts, discount approval, tariff check before export, rush orders skipping planning |
+| Control tests | **14**, effectiveness **57 %** |
+| Audit findings | **6**: backups, MFA on admin accounts, discount approval, tariff check before export, rush orders skipping planning, VAT check before invoicing |
 
 The findings connect the projects: the failed **backup** control is why the ransomware costs 12 hours; the failed **rush-order** control is why the Fischer chain happened; the failed **discount** control is the order-to-cash leakage.
 
@@ -461,6 +470,45 @@ Did an approved action fix its KPI? The tower uses real before/after data where 
 ### Morning briefing
 
 Only what is **new** since the last briefing: new high warnings, new risks above appetite, new audit findings, and the change in company health. The last briefing is stored as a small JSON snapshot.
+
+---
+
+### Intelligence and usability (version 4.3)
+
+| Feature | Page | What it does | October result |
+|---|---|---|---|
+| **Link discovery** | Intelligence | proposes new cause links: same specific partner, cause before effect, a plausible direction between copilots, and **not already explained** by a chain; a person confirms | 1 proposal (Weber picking error → Nordlog pallets); it *looks* related but the pallets were kept because of the motorway closure, which is exactly why a person must confirm |
+| **Root-cause ranking** | Intelligence | every chain's root causes, ranked by the money a fix would have avoided | the spare-part backorder first (185,242 EUR) |
+| **Health forecast** | Intelligence | a **damped** trend per department, 4 weeks ahead | company 61.1 → 55.2; Quality, Pallets and Procurement about to turn red |
+| **Anomalies** | Intelligence | the week in which the most departments in 3+ divisions dropped 15+ points together | week 4 (maintenance, HR, customer service, marketing, pallets, safety, ...) |
+| **Scenarios** | Scenarios | typhoon duration, Hartmann demand, Becker never paying, computed by the copilots' code | a 3-week typhoon: 188,571 EUR at risk; Hartmann +20 %: L3 at 115.6 % in January |
+| **Role views + explain a score** | My view | the departments and warnings for one role (CEO, CFO, plant manager, CISO, ...), and how any score is calculated | |
+| **Meeting mode** | Meeting mode | the weekly review as a 7-slide PowerPoint file | |
+| **Notifications** | Meeting mode | the briefing to Teams (webhook) or email (SMTP); without settings a **dry run** shows what would be sent | |
+
+### Five more copilots (version 4.4)
+
+Legal & Contracts, Tax, Engineering & PLM, Energy Optimisation and Strategy & Targets join as copilots 15–19 (see section 8): 5 new departments (32 in total), 4 new warnings, 3 new risks and 2 new controls, 5 new supervisor tools, and 19 MCP servers. **Bugs found:** the planted Nordlog deadline had already passed (the legal copilot now also reports deadlines missed in the last 30 days), and the energy copilot first used a demand charge per **month** instead of per **year**, claiming 76k EUR a month instead of 17,752 EUR.
+
+**Bugs found while building 4.3:** link discovery first proposed shortcuts already explained by a chain (8 proposals, now 1); a straight-line forecast sent six departments to 0 in four weeks (now a damped trend); and the anomaly rule fired every week of a crisis month (now one week, a higher bar).
+
+To send real notifications, add to `.env`: `TEAMS_WEBHOOK_URL=...`, or `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` and `BRIEFING_TO`.
+
+---
+
+### Version 4.5: German interface, shared calendar, persistent lessons, voice
+
+| Feature | What it does |
+|---|---|
+| **German interface** | a language switch (English / Deutsch) for the navigation, page titles and sidebar; the selected page stays when you switch. Data and findings stay in English |
+| **Shared calendar** | every copilot's story mapped onto the tower's October 2026 weeks, with an honest note when a story lies before October (the Quality drift) or ahead (forecasts, deadlines) |
+| **Lessons learned** | a **persistent** memory (LangGraph `SqliteStore`, `storage/lessons.db`) that survives restarts; approved actions can be saved as lessons and searched |
+| **Ask by voice** | record a question; with a speech model (local faster-whisper or an OpenAI key) it becomes text and runs through the normal investigation |
+| **Real sign-in (optional)** | Streamlit's built-in OpenID Connect sign-in switches on when `.streamlit/secrets.toml` has an `[auth]` section |
+
+**Guides for the steps that need your accounts:** [live mode](docs/LIVE_MODE.md), [sign-in](docs/SIGN_IN.md), [deployment](docs/DEPLOYMENT.md), [voice](docs/VOICE.md), [shared core library](docs/SHARED_CORE.md).
+
+**Bugs found while building 4.5:** switching the language jumped back to the Overview (the navigation now keeps its key), and the calendar table mixed numbers and text in one column, which cannot be displayed.
 
 ---
 
@@ -573,12 +621,12 @@ flowchart LR
 |---|---|
 | Events verified | **54 / 54** |
 | Cause chains verified | **8 / 8** |
-| Planted warnings found / false alarms | **47 / 0** |
+| Planted warnings found / false alarms | **51 / 0** |
 | Test questions routed and linked correctly | **all**, including the newer copilots |
 | Company review | 27 departments, each reviewed once, safety first |
 | What-if examples | 5, including AND and partial causes |
 
-**Tests: 65 in the tower** (about 70 seconds), plus every copilot's own suite (for example the Cyber Defense Center 34, the Supply Chain Tower 31, the Quality Center 24).
+**Tests: 76 in the tower** (about 70 seconds), plus every copilot's own suite (for example the Cyber Defense Center 34, the Supply Chain Tower 31, the Quality Center 24).
 
 ### Bugs the checks found while building (a selection)
 
@@ -616,12 +664,12 @@ Each copilot's README lists its own bugs.
 |---|---|---|
 | **Synthetic data** | the stories are planted; real data is messier | connect real exports one copilot at a time (`data_generator.load()` is the single place to change) |
 | **Live mode not yet evaluated with a real key** | agents were tested with rules and scripted fake models | run `uv run python -m tower.evaluation` with a key; see `docs/PRODUCTION.md` |
-| **Different calendars** | the copilots' stories sit on slightly different dates | align all copilots on one shared timeline |
+| **Different calendars** | the copilots keep their own data dates; the tower maps them onto one shared calendar (page *Shared calendar*) | regenerate every copilot's data on the same dates |
 | **Constant scores for eight areas** | the newer copilots have no weekly history | add weekly series |
 | **Hand-set rules** | GRC likelihoods, what-if AND/partial rules and thresholds are set by hand | calibrate them with real history |
 | **Simulated follow-up readings** | November values outside the Quality Center are invented (labelled) | replace them with real KPI readings |
-| **Simulated sign-in** | anyone can pick any role | put the app behind single sign-on and map groups to roles |
-| **In-memory semantic store, local SQLite** | fine for one user, not for many | move to a persistent database |
+| **Simulated roles by default** | real sign-in is ready but needs your identity provider | follow `docs/SIGN_IN.md` and map groups to roles |
+| **Copilots' semantic memory in memory** | the tower's lessons are persistent (`SqliteStore`); the copilots' stores are not yet | move them to `SqliteStore` the same way; a server database for many users |
 | **Shared files copied 14 times** | `llm.py`, `middleware.py` and others exist in every copilot | follow `docs/SHARED_CORE.md`, one project at a time |
 | **Simplified methods** | for example gauge R&R variance components, Weibull censoring, regulation summaries | use the full methods, and check the current rules (LkSG, CSRD, GDPR) |
 | **A big project** | about 600 files; a full test run starts 14 servers | run one copilot's own tests while working on it |

@@ -233,3 +233,79 @@ def new_area_scores() -> dict:   # noqa: F811
         if "scores" not in _SCORES_CACHE:
             _SCORES_CACHE["scores"] = _uncached_new_area_scores()
         return {k: dict(v) for k, v in _SCORES_CACHE["scores"].items()}
+
+
+
+# ===========================================================================
+# CONTROL TOWER 4.4: five more specialists (legal, tax, engineering, energy optimisation, strategy)
+# ===========================================================================
+for _folder in ["legal-copilot", "tax-copilot", "plm-copilot", "energy-copilot", "strategy-copilot"]:
+    _path = str(config.SPECIALISTS_DIR / _folder)
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
+
+NEW_LABELS.update({"legal": "Legal & Contracts Copilot", "tax": "Tax Copilot", "plm": "Engineering & PLM Copilot",
+                   "energy": "Energy Optimisation Copilot", "strategy": "Strategy & Targets Copilot"})
+
+
+def legal_facts(partners):
+    from legal import analytics as lg
+    r = lg.review().query("risk != 'ok'")
+    return [f"{x.counterparty} ({x.contract}): {x.flags}" for x in r.itertuples()]
+
+
+def tax_facts(partners):
+    from tax import analytics as tx
+    v = tx.vat_check().query("not ok")
+    d = tx.deadlines().query("not filed")
+    return [f"{x.customer} {x.invoice}: {x.problem} (charged {x.charged})" for x in v.itertuples()] + \
+           [f"{x.filing}: {x.status}" for x in d.itertuples()]
+
+
+def plm_facts(partners):
+    from plm import analytics as pl
+    c = pl.changes().query("stuck")
+    r = pl.revision_mismatches().query("mismatch")
+    return [f"{x.ecr} '{x.title}' stuck {x.days_in_stage} days in '{x.stage}'" for x in c.itertuples()] + \
+           [f"{x.item}: revision {x.released} released, {x.in_production} still built ({x.old_stock_value_eur:,.0f} EUR old stock)" for x in r.itertuples()]
+
+
+def energy_facts(partners):
+    from energy import analytics as en
+    o = en.optimise()
+    return [f"Moving flexible loads saves {o['saving_per_month_eur']:,} EUR a month ({o['saving_pct']} %); peak {o['today']['peak_kw']:.0f} -> {o['optimised']['peak_kw']:.0f} kW."]
+
+
+def strategy_facts(partners):
+    from strategy import analytics as sg
+    p = sg.progress()
+    return [f"{x.key_result}: {x.progress_pct} % of the way ({x.status})" for x in p.itertuples() if x.status != "on track"]
+
+
+NEW_FACTS.update({"legal": legal_facts, "tax": tax_facts, "plm": plm_facts, "energy": energy_facts, "strategy": strategy_facts})
+NEW_AREAS.update({"legal": "Legal", "tax": "Tax", "engineering": "Engineering", "energy_cost": "Energy Cost", "strategy": "Strategy"})
+TOPIC_PARTNERS.update({"contract": "Legal", "vat": "Tax", "design change": "Engineering", "okr": "Strategy"})
+
+_scores_before_44 = _uncached_new_area_scores
+
+
+def _uncached_new_area_scores() -> dict:   # noqa: F811  (the lock-cached new_area_scores() calls this name)
+    from energy import analytics as en
+    from legal import analytics as lg
+    from plm import analytics as pl
+    from strategy import analytics as sg
+    from tax import analytics as tx
+    from tower.health import light, score_kpi
+    result = _scores_before_44()
+    high = int((lg.review()["risk"] == "high").sum())
+    wrong = int((~tx.vat_check()["ok"]).sum())
+    stuck = int(pl.changes()["stuck"].sum() + pl.revision_mismatches()["mismatch"].sum())
+    untapped = en.optimise()["saving_pct"]
+    on_track = float((sg.progress()["status"] == "on track").mean() * 100)
+    raw = {"legal": (score_kpi(high, 0, 4, False), f"{high} high-risk contracts"),
+           "tax": (score_kpi(wrong, 0, 4, False), f"{wrong} invoices with the wrong VAT treatment"),
+           "engineering": (score_kpi(stuck, 0, 3, False), f"{stuck} stuck changes or revision mismatches"),
+           "energy_cost": (score_kpi(untapped, 0, 20, False), f"{untapped} % of the energy bill still avoidable"),
+           "strategy": (score_kpi(on_track, 80, 20), f"{on_track:.0f} % of key results on track")}
+    result.update({k: {"score": round(float(v), 1), "light": light(float(v)), "detail": d} for k, (v, d) in raw.items()})
+    return result

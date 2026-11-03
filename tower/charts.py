@@ -356,7 +356,7 @@ def copilot_scores():
     colours = [LIGHT["green"] if v >= 85 else LIGHT["amber"] if v >= 65 else LIGHT["red"] for v in s["score"]]
     fig = go.Figure(go.Bar(x=s["copilot"], y=s["score"], marker_color=colours, text=s["headline"], textposition="outside"))
     fig.update_traces(textposition="inside", insidetextanchor="start", textfont={"size": 10})
-    return _layout(fig, "The eight newer copilots: health score (hover for the headline)", height=380, yaxis={"range": [0, 110]})
+    return _layout(fig, "The thirteen newer copilots: health score (hover for the headline)", height=420, yaxis={"range": [0, 110]})
 
 
 

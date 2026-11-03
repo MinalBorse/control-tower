@@ -101,7 +101,8 @@ def hero(score: float, light: str, change: float, areas: dict, labels: dict) -> 
 
 
 def page_header(title: str, subtitle: str = "") -> None:
-    st.markdown(f'<div class="wn-head"><h2>{esc(title)}</h2><p>{esc(subtitle)}</p></div>', unsafe_allow_html=True)
+    from tower.i18n import t          # German titles when the user chose Deutsch (subtitles stay English unless translated)
+    st.markdown(f'<div class="wn-head"><h2>{esc(t(title))}</h2><p>{esc(t(subtitle))}</p></div>', unsafe_allow_html=True)
 
 
 def tiles(items: list[tuple]) -> None:

@@ -19,7 +19,7 @@ def test_lights():
 
 def test_overall_falls_every_week_as_problems_pile_up():
     values = [t["overall"] for t in trend()]
-    assert values == sorted(values, reverse=True) and values[0] > 75 > 65 > values[-1]      # 79.9 -> 61.1 over October
+    assert values == sorted(values, reverse=True) and values[0] > 70 > 60 > values[-1]      # 74.3 -> 58.0 over October
 
 
 def test_every_area_scored():

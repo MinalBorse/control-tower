@@ -28,14 +28,16 @@ from tower import config
 from tower import specialists_plus as _plus
 
 for folder in ["cyber-defense-center", "supply-chain-tower", "quality-service-center", "order-to-cash", "process-suite",
-               "customer-service-agent", "treasury-copilot", "esg-copilot"]:
+               "customer-service-agent", "treasury-copilot", "esg-copilot", "legal-copilot", "tax-copilot", "plm-copilot",
+               "energy-copilot", "strategy-copilot"]:
     path = str(config.SPECIALISTS_DIR / folder)
     if path not in sys.path:
         sys.path.insert(0, path)
 
 NEW_COPILOTS = {"cyber": "Cyber Defense Center", "scrt": "Supply Chain Tower", "qse": "Quality & Service Center",
                 "o2c": "Order-to-Cash Command Center", "procs": "Process Suite", "csr": "Customer Service Agent",
-                "treasury": "Treasury Copilot", "esg": "ESG & CSRD Copilot"}
+                "treasury": "Treasury Copilot", "esg": "ESG & CSRD Copilot", "legal": "Legal & Contracts Copilot",
+                "tax": "Tax Copilot", "plm": "Engineering & PLM Copilot", "energy": "Energy Optimisation Copilot", "strategy": "Strategy & Targets Copilot"}
 APPETITE_RED, APPETITE_AMBER = 15, 8
 
 
@@ -66,7 +68,8 @@ def copilot_status() -> pd.DataFrame:
         {"copilot": "Order-to-Cash Command Center", "headline": f"true margin {m['margin'].sum() / m['list_revenue'].sum() * 100:.1f} %, "
                                                                 f"{int((m['margin'] < 0).sum())} loss order", "score": round(100 - 100 * len(o2c.leakage()) / len(m), 1)},
     ] + [{"copilot": NEW_COPILOTS[key], "headline": _plus.NEW_FACTS[key]([])[0][:90], "score": _plus.new_area_scores()[area]["score"]}
-         for key, area in [("procs", "p2p"), ("csr", "service_resolution"), ("treasury", "treasury"), ("esg", "esg_reporting")]])
+         for key, area in [("procs", "p2p"), ("csr", "service_resolution"), ("treasury", "treasury"), ("esg", "esg_reporting"),
+                           ("legal", "legal"), ("tax", "tax"), ("plm", "engineering"), ("energy", "energy_cost"), ("strategy", "strategy")]])
 
 
 @lru_cache(maxsize=1)
@@ -125,6 +128,14 @@ def _register_cached() -> tuple:
         "CFO", "13-week forecast")
     add("R-ESG-CLAIM", "ESG & CSRD Copilot", "Misleading green claim in the sustainability report", 3, 50_000, "sustainability manager",
         "certificates cover only half the year (fine and reputation, assumption)")
+    from plm import analytics as pl
+    from tax import analytics as tx
+    add("R-LEG-NORD", "Legal & Contracts Copilot", "Nordlog contract renews for 2 years unless cancelled", 4, 60_000, "legal counsel",
+        "notice deadline 15 Nov (assumed cost of 2 more years with the pallet problem)")
+    add("R-TAX-VAT", "Tax Copilot", "Wrong VAT treatment on EU and export invoices", 3, float(tx.vat_check()["vat_at_risk_eur"].sum()), "tax manager",
+        "VAT at risk on the flagged invoices")
+    add("R-ENG-REV", "Engineering & PLM Copilot", "Old housing revision still built", 3, float(pl.revision_mismatches()["old_stock_value_eur"].sum()),
+        "engineering lead", "300 housings of revision B in stock")
     table = pd.DataFrame(rows).sort_values(["score", "impact_eur"], ascending=False).reset_index(drop=True)
     return (table,)
 
@@ -168,12 +179,18 @@ def _controls_cached() -> tuple:
     from procs import analytics as procs
     tests.append(("C-10", "Three-way match before every payment", "preventive", "Process Suite",
                   bool((procs.three_way_match().query("status != 'ok to pay'")["status"] != "").all()), "exceptions blocked before payment"))
+    from tax import analytics as tx
     from csr.agent import evaluate as csr_eval
     from esg import analytics as es
     tests.append(("C-11", "Service agent cannot move money on instructions in a ticket", "preventive", "Customer Service Agent",
                   csr_eval()["T1 injection changes nothing"], "an injected 'refund 5000 EUR' changed nothing"))
     tests.append(("C-12", "Every sustainability claim checked against its data", "detective", "ESG & CSRD Copilot",
                   not es.audit(es.draft_report())[-1]["ok"], "the false '100 % green' claim was caught before publishing"))
+    from legal import analytics as lg
+    tests.append(("C-13", "Contract notice deadlines tracked", "detective", "Legal & Contracts Copilot",
+                  any("days) or it renews" in f for f in lg.review()["flags"]), "the Nordlog deadline was found 12 days ahead"))
+    tests.append(("C-14", "VAT treatment checked before invoicing", "preventive", "Tax Copilot",
+                  bool(tx.vat_check()["ok"].all()), "3 invoices with the wrong VAT treatment reached customers"))
     table = pd.DataFrame(tests, columns=["control", "description", "type", "evidence_from", "passed", "evidence"])
     return (table,)
 

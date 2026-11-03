@@ -71,6 +71,7 @@ EXPECTED_WARNINGS = {
     ("W-CYBER", "INC-002"), ("W-CYBER", "INC-004"), ("W-LEAKAGE", "discounts"), ("W-P2P", "duplicate invoice"),
     ("W-PEOPLE", "L3 night shift"), ("W-SOP", "L3 2027-01"), ("W-SPC", "L2 bore"), ("W-SUPPLIER-RISK", "network"),
     ("W-CASH", "week 8"), ("W-ESG", "green claim"),        # Control Tower 4.2
+    ("W-LEGAL", "Nordlog"), ("W-TAX", "VAT"), ("W-ECR", "ECR-302"), ("W-OKR", "OKRs"),   # Control Tower 4.4
 }
 
 
