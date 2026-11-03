@@ -43,6 +43,11 @@ KEYWORDS = {
                    "complaint", "overtime", "absence", "training", "safety", "near miss", "accident", "energy", "co2",
                    "kwh", "procurement", "purchasing", "single source", "customer service", "ticket", "satisfaction",
                    "phishing", "cyber", "erp", "department", "employee", "staff"],
+    "cyber": ["cyber", "ransomware", "phishing", "attack", "hacker", "malware", "security incident"],
+    "scrt": ["typhoon", "supplier risk", "tier", "lksg", "scope 3", "sanction", "resilience"],
+    "qse": ["spc", "cpk", "gauge", "warranty", "weibull", "recall", "8d", "defect"],
+    "o2c": ["margin", "order-to-cash", "picking", "truck", "customs", "tariff", "currency", "hedg"],
+    "procs": ["three-way", "duplicate invoice", "s&op", "capacity", "schedul", "changeover", "ticket", "service desk", "attrition", "turnover"],
 }
 
 

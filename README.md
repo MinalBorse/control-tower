@@ -9,6 +9,53 @@ Sprint 3 capstone, Turing College AI Engineering. Section 4 explains every cours
 
 ---
 
+## Control Tower 4.1: eleven copilots, fully integrated
+
+**What changed:** the five newer copilots (Cyber Defense, Supply Chain, Quality & Service, Order-to-Cash and the new **Process Suite**) are now full members of the tower, not only of the GRC page.
+
+| Tower feature | 4.0 | 4.1 |
+|---|---|---|
+| Cause chains across copilots | 6 copilots | **all 11** (51 events, 8 chains, all verified) |
+| Health score | 16 departments | **24 departments** (81.5 → 60.4 over October) |
+| Early warnings | 37 | **45** (one per planted signal, 0 false alarms) |
+| Investigate (routing), supervisor tools, company review | 6 copilots | **all 11** |
+| MCP client | 10 servers | **11 servers** |
+
+**New cross-copilot chains** (links only where the cause really leads to the effect):
+- **cyber:** 9 % phishing click rate (IT) → a phishing mail succeeds → encryption on the planning server → L3 stops 12 h, made worse by a 9-day-old backup (Cyber)
+- **typhoon:** C-12 single-sourced (Procurement) + the typhoon at Kaohsiung → a 10-day production gap ahead (Supply Chain)
+- **quality:** the Quality Center's SPC signal on the L2 insert → scrap → design change → the recall of 450 housings
+- **fischer** now continues into the January overload (S&OP) and the night-shift attrition risk (People)
+
+The rush order in Order-to-Cash is deliberately **not** linked to the Hartmann rush order: they are different orders, and a link would be false.
+
+### The Process Suite (eleventh copilot)
+Procure-to-pay (three-way match, duplicate invoices, e-invoices), S&OP (capacity vs demand), production scheduling (changeovers 13 → 3), service desk (48 % of tickets resolvable by an agent) and people analytics (team-level attrition risk). See `specialists/process-suite/README.md`.
+
+### Platform features
+- **What-if:** remove one event from a chain and see what would not have happened. Effects can need ONE cause (OR), ALL causes (AND) or be PARTLY avoided:
+
+| What if... | Money avoided |
+|---|---|
+| a spare bearing set had been in stock | 185,242 EUR |
+| C-12 had a second supplier (typhoon ahead) | 78,571 EUR |
+| the planning server backup had worked | 27,000 EUR (4 h restore instead of a 12 h rebuild) |
+| C-12 had a second supplier (October truck breakdown) | 19,600 EUR |
+| the rush order had gone through planning | 18,198 EUR net (the Hartmann gain would not have happened either) |
+
+- **Action follow-up:** did an approved action fix its KPI? Real before/after data from the Quality Center (only the tool-change fix is proven); the other readings are **simulated** November values, labelled as such.
+- **Morning briefing:** only what is new since the last briefing (stored as a small JSON snapshot).
+
+### Not done automatically (on purpose), with guides
+- **One shared core library** for the files copied into every copilot: see `docs/SHARED_CORE.md` (one project at a time, tests green after each).
+- **Production readiness** (live mode, LangSmith, real sign-in, deployment, real data): see `docs/PRODUCTION.md`.
+
+### Bugs found while building 4.1
+1. **The what-if said "a second C-12 supplier saves 0 EUR":** every effect was treated as needing only one cause. AND causes and partial effects fixed it.
+2. **New copilots had no colour in the cause charts** (KeyError), like in 4.0. Fixed, with all chart tests.
+
+**Tests: 62** (the tower) plus every copilot's own suite.
+
 ## Control Tower 4.0: ten copilots and governance (GRC)
 
 Four more specialists join the six: **Cyber Defense Center, Supply Chain Tower, Quality & Service Center and Order-to-Cash Command Center** (each a full project in `specialists/`, connected through Python and its read-only MCP server). On top of all ten sits a **governance, risk and compliance** layer (`tower/grc.py`):
@@ -74,7 +121,7 @@ Use a folder path **without spaces** on Windows (for example `D:\AIapp\control-t
 | Command | What it does |
 |---|---|
 | `uv run streamlit run app.py` | Start the app |
-| `uv run pytest -q` | 53 tower tests (~2 min, starts ten MCP servers) |
+| `uv run pytest -q` | 62 tower tests (~2.5 min, starts eleven MCP servers) |
 | `cd specialists/<name> && uv run pytest -q` | One copilot's own tests |
 | `uv run python -m tower.evaluation` | Every evaluation in the terminal |
 

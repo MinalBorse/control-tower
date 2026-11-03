@@ -36,7 +36,9 @@ from tower.specialists import DEPARTMENTS, _simulate_latency, ask_specialist_age
 from tower.warnings import all_warnings
 
 CORE_COPILOT = {"machines": "maintenance", "production": "plan_adherence", "deliveries": "otif", "sales": "sales",
-                "finance": "finance_logistics", "stock": "finance_logistics", "pallets": "finance_logistics"}
+                "finance": "finance_logistics", "stock": "finance_logistics", "pallets": "finance_logistics",
+                "it_security": "cyber", "supplier_risk": "scrt", "quality_eng": "qse", "order_to_cash": "o2c",
+                "p2p": "procs", "sop": "procs", "service_desk": "procs", "people": "procs"}
 CORE_ACTIONS = {
     "machines": ("Plan repairs for the critical machines before the next production peak", "maintenance manager"),
     "production": ("Route every rush order through production planning", "production planner"),
@@ -45,6 +47,14 @@ CORE_ACTIONS = {
     "finance": ("Settle the Becker dispute to release the blocked cash", "CFO"),
     "stock": ("Reduce P-B and P-G production until coverage is below 6 weeks", "production planner"),
     "pallets": ("Claim Nordlog's open pallets", "logistics manager"),
+    "it_security": ("Contain the open incidents and test every backup", "CISO"),
+    "supplier_risk": ("Close the time-to-survive gaps of the red suppliers", "head of purchasing"),
+    "quality_eng": ("Change the L2 insert and recall the 450 housings", "quality manager"),
+    "order_to_cash": ("Enforce the discount approval; rush orders only with a surcharge", "sales director"),
+    "p2p": ("Block the duplicate invoice and fix the three-way match exceptions", "accounts payable lead"),
+    "sop": ("Add a January shift on L3 or move volume", "production planner"),
+    "service_desk": ("Let the agent answer order-status tickets", "customer service lead"),
+    "people": ("Cut night-shift overtime on L3 and talk to the team", "HR manager"),
 }
 SAFETY_FIRST = "ehs"     # company rule: a red Health & Safety department is always priority number one
 MAX_PRIORITIES = 3

@@ -73,6 +73,36 @@ def ask_business_functions(question: str) -> str:
 
 
 @tool
+def ask_cyber(question: str) -> str:
+    """Ask the Cyber Defense Center about security incidents, attacks and backups."""
+    return _ask("cyber", question)
+
+
+@tool
+def ask_supply_chain(question: str) -> str:
+    """Ask the Supply Chain Tower about supplier risk, resilience, LkSG and Scope 3."""
+    return _ask("scrt", question)
+
+
+@tool
+def ask_quality(question: str) -> str:
+    """Ask the Quality & Service Center about SPC, gauges, warranty and recalls."""
+    return _ask("qse", question)
+
+
+@tool
+def ask_order_to_cash(question: str) -> str:
+    """Ask the Order-to-Cash Command Center about order margins, discounts, logistics, customs and currency."""
+    return _ask("o2c", question)
+
+
+@tool
+def ask_processes(question: str) -> str:
+    """Ask the Process Suite about invoices, capacity (S&OP), scheduling, service tickets and attrition."""
+    return _ask("procs", question)
+
+
+@tool
 def get_health() -> str:
     """Company health score (0-100) per area and overall, its weekly trend, and the early warnings."""
     from tower.health import overall, trend
@@ -99,7 +129,8 @@ def get_cockpit() -> str:
 
 
 SUPERVISOR_TOOLS = [get_cause_chains, ask_maintenance, ask_plan_adherence, ask_otif, ask_sales, ask_finance_logistics,
-                    ask_business_functions, get_cockpit, get_health]
+                    ask_business_functions, ask_cyber, ask_supply_chain, ask_quality, ask_order_to_cash, ask_processes,
+                    get_cockpit, get_health]
 
 
 @dynamic_prompt

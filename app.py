@@ -53,7 +53,8 @@ st.session_state.setdefault("chat_thread", f"chat-{uuid.uuid4().hex[:8]}")
 st.session_state.setdefault("chat_history", [])
 st.session_state.setdefault("last_run", None)
 
-PAGES = ["Overview", "Departments", "Company review", "Ten copilots", "Governance (GRC)", "Early warnings", "Cause chains", "Investigate", "Approvals",
+PAGES = ["Overview", "Morning briefing", "Departments", "Company review", "Ten copilots", "Governance (GRC)", "Processes", "What-if",
+         "Action follow-up", "Early warnings", "Cause chains", "Investigate", "Approvals",
          "Finance & controlling", "Stock & pallets", "Operations", "Ask the supervisor", "Brief", "Action log",
          "Evaluation", "About"]
 EXAMPLES = ["What did the M-05 breakdown on line 2 cost us?", "Why did we lose part of Fischer's business?",
@@ -63,7 +64,7 @@ EXAMPLES = ["What did the M-05 breakdown on line 2 cost us?", "Why did we lose p
 
 with st.sidebar:
     st.markdown('<div class="wn-brand">Werk Nord<br>Control Tower</div>'
-                '<div class="wn-sub">16 departments, ten copilots, one governed view</div>', unsafe_allow_html=True)
+                '<div class="wn-sub">24 departments, eleven copilots, one governed view</div>', unsafe_allow_html=True)
     page = st.radio("Navigation", PAGES, label_visibility="collapsed")
     st.markdown("---")
     if config.DEMO_MODE:
@@ -193,6 +194,56 @@ elif page == "Governance (GRC)":
     st.dataframe(control_tests(), hide_index=True, width="stretch")
     st.markdown("**Audit findings**")
     st.dataframe(audit_findings(), hide_index=True, width="stretch")
+
+# ===========================================================================
+elif page == "Morning briefing":
+    from tower.platform import briefing, briefing_markdown
+
+    ui.page_header("Morning briefing", "Only what is new since the last briefing.")
+    if st.button("Make today's briefing", type="primary"):
+        st.markdown(briefing_markdown(briefing(save=True)))
+
+# ===========================================================================
+elif page == "Processes":
+    from procs import analytics as procs
+
+    ui.page_header("Processes", "Procure-to-pay, S&OP, scheduling, service desk and people analytics (the Process Suite).")
+    m, desk, sch = procs.three_way_match(), procs.service_desk(), procs.schedule()
+    ui.tiles([("Invoices blocked", int((m["status"] != "ok to pay").sum()), f"{m['at_risk_eur'].sum():,.0f} € at risk", "red"),
+              ("Changeovers", f"{sch['entered']['changeovers']} → {sch['optimised']['changeovers']}", "L3 next week", "green"),
+              ("Tickets by the agent", f"{desk['auto_rate_pct']} %", f"{desk['cost_now_eur']:,.0f} → {desk['cost_with_agent_eur']:,.0f} €", "green"),
+              ("Overloaded months", int(procs.sop_plan()["overload"].sum()), "above 95 % of capacity", "amber")])
+    left, right = st.columns(2)
+    with left:
+        show(charts.p2p_status())
+        show(charts.changeover_bars())
+        show(charts.attrition_bars())
+    with right:
+        show(charts.sop_heatmap())
+        show(charts.service_routes())
+    st.dataframe(m[m["status"] != "ok to pay"][["invoice", "supplier", "po", "status", "at_risk_eur", "format"]], hide_index=True, width="stretch")
+
+# ===========================================================================
+elif page == "What-if":
+    from tower.platform import WHAT_IF_EXAMPLES, what_if
+
+    ui.page_header("What if...?", "Remove one event from a verified chain and see what would not have happened.")
+    results = [dict(what_if(c, e), label=f"if {label}") for c, e, label in WHAT_IF_EXAMPLES]
+    show(charts.what_if_bars(results))
+    for r in results:
+        with st.expander(f"{r['label'].capitalize()}: {r['money_avoided_eur']:+,.0f} €"):
+            st.write("Avoided:", "; ".join(r["avoided"]))
+            st.write("Still happens:", "; ".join(r["still_happens"]) or "nothing")
+            for note in r["notes"]:
+                st.caption(note)
+
+# ===========================================================================
+elif page == "Action follow-up":
+    from tower.platform import follow_up
+
+    ui.page_header("Action follow-up", "Did the approved actions fix their KPI? Real before/after data where it exists, simulated November readings otherwise.")
+    show(charts.follow_up_bars())
+    st.dataframe(follow_up(), hide_index=True, width="stretch")
 
 # ===========================================================================
 elif page == "Early warnings":

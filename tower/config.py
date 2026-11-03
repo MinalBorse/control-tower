@@ -48,15 +48,15 @@ DEMO_MODE = OPENROUTER_API_KEY.strip() == ""
 # 3. Control Tower settings
 # ---------------------------------------------------------------------------
 SPECIALISTS_DIR = PROJECT_ROOT / "specialists"
-SPECIALISTS = ["maintenance", "plan_adherence", "otif", "sales", "finance_logistics", "enterprise"]
+SPECIALISTS = ["maintenance", "plan_adherence", "otif", "sales", "finance_logistics", "enterprise", "cyber", "scrt", "qse", "o2c", "procs"]
 
 # The company in four divisions. Overall health = weighted average of the division scores,
 # a division score = average of its departments (so every department counts equally inside its division).
 DIVISIONS = {
-    "operations": ["machines", "production", "quality", "ehs", "energy"],
-    "supply_chain": ["deliveries", "procurement", "stock", "pallets"],
-    "commercial": ["sales", "marketing", "customer_service"],
-    "corporate": ["finance", "hr", "it", "rd"],
+    "operations": ["machines", "production", "quality", "ehs", "energy", "quality_eng", "sop"],
+    "supply_chain": ["deliveries", "procurement", "stock", "pallets", "supplier_risk", "p2p"],
+    "commercial": ["sales", "marketing", "customer_service", "order_to_cash", "service_desk"],
+    "corporate": ["finance", "hr", "it", "rd", "it_security", "people"],
 }
 DIVISION_WEIGHTS = {"operations": 30, "supply_chain": 25, "commercial": 25, "corporate": 20}
 

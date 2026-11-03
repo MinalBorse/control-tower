@@ -7,7 +7,7 @@ from tower import causal_map
 
 def test_every_event_is_verified():
     assert all(e.verified for e in causal_map.events().values())
-    assert len(causal_map.events()) == 39
+    assert len(causal_map.events()) == 51
 
 
 @pytest.mark.parametrize("chain_id, impact", [("becker", -15878.88), ("schulz", -19600.0), ("fischer", 5801.77)])

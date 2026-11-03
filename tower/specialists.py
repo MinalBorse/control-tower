@@ -281,3 +281,9 @@ def kpi_snapshot() -> dict:
         "pallets": {"open_total": int(fin.pallet_accounts(4)["balance"].sum()),
                     "over_limit": int((fin.pallet_accounts(4)["status"] == "over_limit").sum())},
     }
+
+
+# Control Tower 4.1: register the five newer specialists (see specialists_plus.py)
+from tower import specialists_plus  # noqa: E402
+
+specialists_plus.register()

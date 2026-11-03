@@ -162,7 +162,42 @@ def _department_warnings() -> list[Warning]:
             for w in ent.warnings()]
 
 
-RULES = [_department_warnings, _machine_warnings, _spare_warnings, _customer_warnings, _payer_warnings, _dso_warnings,
+def _new_copilot_warnings() -> list[Warning]:
+    """Control Tower 4.1: one warning per serious signal from the five newer copilots."""
+    from cyber.correlation import incidents
+    from o2c import analytics as o2c
+    from procs import analytics as procs
+    from qse import spc
+    from scrt.risk_scores import supplier_scores
+    found = []
+    for i in incidents():
+        if i["status"] == "open" and i["severity"] == "critical":
+            found.append(Warning("W-CYBER", "it_security", "high", i["incident_id"], f"Open critical incident: {i['title']}",
+                                 ", ".join(i["tactics"]), f"{i['start']:%a %d %b}", "Contain with the right approver", "CISO"))
+    red = supplier_scores().query("light == 'red'")
+    found.append(Warning("W-SUPPLIER-RISK", "supplier_risk", "medium", "network", f"{len(red)} suppliers in the red",
+                         ", ".join(red["name"].head(4)), "today", "Review time to survive vs time to recover", "head of purchasing"))
+    s = spc.first_signal()
+    found.append(Warning("W-SPC", "quality_eng", "medium", "L2 bore", "SPC run rule: L2 bore drifting",
+                         f"trend from day {s['first_trend_day']}, first bad part day {s['first_out_of_tolerance_day']}",
+                         f"day {s['first_trend_day']} ({s['days_of_warning']} days early)", "Change the cutting insert", "quality engineer"))
+    if len(o2c.leakage()):
+        found.append(Warning("W-LEAKAGE", "order_to_cash", "medium", "discounts", f"{len(o2c.leakage())} discounts above policy without approval",
+                             f"{o2c.leakage()['leakage_eur'].sum():,.0f} EUR", "October", "Enforce the discount approval", "sales director"))
+    blocked = procs.three_way_match().query("status == 'duplicate'")
+    if len(blocked):
+        found.append(Warning("W-P2P", "p2p", "high", "duplicate invoice", "Duplicate supplier invoice in the payment run",
+                             f"{blocked['invoice'].iloc[0]} ({blocked['at_risk_eur'].sum():,.0f} EUR)", "before payment", "Block the duplicate", "accounts payable"))
+    for r in procs.sop_plan().query("overload").itertuples():
+        found.append(Warning("W-SOP", "sop", "medium", f"{r.line} {r.month}", f"{r.line} overloaded in {r.month}",
+                             f"{r.utilisation_pct} % of capacity", "3 months ahead", "Add a shift or move volume", "production planner"))
+    team = procs.attrition_by_team().iloc[0]
+    found.append(Warning("W-PEOPLE", "people", "medium", team["team"], f"Attrition risk highest in {team['team']}",
+                         f"average risk {team['avg_risk']}, overtime {team['overtime']} h/month", "today", "Reduce overtime, talk to the team", "HR manager"))
+    return found
+
+
+RULES = [_new_copilot_warnings, _department_warnings, _machine_warnings, _spare_warnings, _customer_warnings, _payer_warnings, _dso_warnings,
          _supplier_warnings, _stock_trend_warnings, _pallet_warnings, _forecast_warnings]
 
 

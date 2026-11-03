@@ -12,6 +12,11 @@ Specialists:
 - sales: revenue vs budget, price-volume-mix, sales forecasts of the reps
 - finance_logistics: receivables, DSO, cost centres, EBIT, stock coverage, exchange pallets
 - enterprise: Marketing, R&D, Quality, HR, Health & Safety, Energy, Procurement, Customer Service, IT
+- cyber: security incidents, attacks, backups, admin accounts
+- scrt: supplier risk, multi-tier network, LkSG, Scope 3
+- qse: SPC, gauges, warranty, recalls, 8D
+- o2c: order margins, discounts, picking, trucks, customs, currency
+- procs: invoices (three-way match), S&OP capacity, scheduling, service desk tickets, attrition
 
 Names found in the question by code: {partners}
 Specialists the cause map links to these names: {suggested}

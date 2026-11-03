@@ -26,7 +26,9 @@ STEEL, PLAN = "#2F5D7C", "#A9B6BE"
 GREEN, AMBER, RED = "#2E8B57", "#D99A0B", "#C0392B"
 LIGHT = {"green": GREEN, "amber": AMBER, "red": RED}
 COPILOT = {"maintenance": "#5B7FA3", "plan_adherence": "#7A5C99", "otif": "#1D8C74", "sales": "#B07A1A",
-           "finance_logistics": "#9B4D5E", "enterprise": "#6B7A2E"}
+           "finance_logistics": "#9B4D5E", "enterprise": "#6B7A2E",
+           # Control Tower 4.1: the five newer copilots
+           "cyber": "#4C6E91", "scrt": "#3E8E7E", "qse": "#8E6C3E", "o2c": "#B5652B", "procs": "#6B5B95"}
 KIND = {"revenue": "#B07A1A", "cost": RED, "cash": "#9B4D5E", "stock": "#5B7FA3", "pallets": "#7A8A96"}
 FONT = "Barlow, 'Segoe UI', Arial, sans-serif"
 TITLE_FONT = "'Barlow Condensed', 'Arial Narrow', Arial, sans-serif"
@@ -137,7 +139,8 @@ def cause_sankey() -> go.Figure:
     return _layout(figure, "How problems travelled between the copilots (width = money affected)", height=560)
 
 
-LANES = {"enterprise": 5, "finance_logistics": 4, "maintenance": 3, "otif": 2, "plan_adherence": 1, "sales": 0}
+LANES = {"procs": 10, "o2c": 9, "qse": 8, "scrt": 7, "cyber": 6, "enterprise": 5, "finance_logistics": 4, "maintenance": 3, "otif": 2,
+         "plan_adherence": 1, "sales": 0}
 
 
 def event_timeline() -> go.Figure:
@@ -354,6 +357,62 @@ def copilot_scores():
     return _layout(fig, "The four new copilots: health and headline", height=340, yaxis={"range": [0, 120]})
 
 
+
+# ===========================================================================
+# CONTROL TOWER 4.1: processes and platform
+# ===========================================================================
+def p2p_status():
+    from procs import analytics as procs
+    m = procs.three_way_match()["status"].value_counts()
+    fig = go.Figure(go.Bar(x=m.index, y=m.values, marker_color=[GREEN if i == "ok to pay" else RED for i in m.index], text=m.values, textposition="outside"))
+    return _layout(fig, "Three-way match: invoices by result", height=320, showlegend=False)
+
+
+def sop_heatmap():
+    from procs import analytics as procs
+    s = procs.sop_plan().pivot(index="line", columns="month", values="utilisation_pct")
+    fig = go.Figure(go.Heatmap(z=s.values, x=list(s.columns), y=list(s.index), zmin=70, zmax=110, text=s.values, texttemplate="%{text:.0f} %",
+                               colorscale=[[0, "#D3EADC"], [0.6, "#F6E6C3"], [1, RED]], showscale=False, xgap=3, ygap=3))
+    return _layout(fig, "S&OP: demand as % of capacity (red = overload)", height=260)
+
+
+def changeover_bars():
+    from procs import analytics as procs
+    s = procs.schedule()
+    fig = go.Figure([go.Bar(name="changeovers", x=["as entered", "optimised"], y=[s["entered"]["changeovers"], s["optimised"]["changeovers"]], marker_color=STEEL),
+                     go.Bar(name="late jobs", x=["as entered", "optimised"], y=[s["entered"]["late_jobs"], s["optimised"]["late_jobs"]], marker_color=AMBER)])
+    return _layout(fig, "L3 schedule next week", height=300, barmode="group")
+
+
+def service_routes():
+    from procs import analytics as procs
+    t = procs.service_desk()["tickets"]["route"].value_counts()
+    fig = go.Figure(go.Bar(x=t.values, y=t.index, orientation="h", marker_color=[GREEN, AMBER, STEEL][:len(t)], text=t.values, textposition="outside"))
+    return _layout(fig, "Service desk: who resolves the tickets", height=260, showlegend=False)
+
+
+def attrition_bars():
+    from procs import analytics as procs
+    t = procs.attrition_by_team()
+    fig = go.Figure(go.Bar(x=t["team"], y=t["avg_risk"], marker_color=[RED if r > 0.15 else STEEL for r in t["avg_risk"]], text=t["avg_risk"], textposition="outside"))
+    return _layout(fig, "Average attrition risk by team (teams, never individuals)", height=300, yaxis={"range": [0, 0.4]})
+
+
+def what_if_bars(results: list[dict]):
+    fig = go.Figure(go.Bar(x=[r["label"] for r in results], y=[r["money_avoided_eur"] for r in results],
+                           marker_color=[GREEN if v > 0 else RED for v in [r["money_avoided_eur"] for r in results]],
+                           text=[f"{r['money_avoided_eur']:+,.0f} €" for r in results], textposition="outside"))
+    return _layout(fig, "What if...? Money avoided (net, incl. gains that would not have happened)", height=360, yaxis={"tickformat": ",.0f"})
+
+
+def follow_up_bars():
+    from tower.platform import follow_up
+    f = follow_up()
+    fig = go.Figure([go.Bar(name="before", x=f["action"].str[:30], y=f["before"], marker_color=PLAN),
+                     go.Bar(name="after", x=f["action"].str[:30], y=f["after"], marker_color=[GREEN if e else AMBER for e in f["effective"]])])
+    return _layout(fig, "Action follow-up: KPI before and after (green = effective)", height=380, barmode="group")
+
+
 # Every chart, for the tests (defined last, after all chart functions)
-ALL = [risk_heatmap, risk_by_source, control_results, copilot_scores, lambda: health_gauge(75), area_bars, division_bars, lambda: department_kpis("marketing"), health_trend, health_heatmap, cause_sankey, event_timeline, chain_money,
+ALL = [p2p_status, sop_heatmap, changeover_bars, service_routes, attrition_bars, follow_up_bars, risk_heatmap, risk_by_source, control_results, copilot_scores, lambda: health_gauge(75), area_bars, division_bars, lambda: department_kpis("marketing"), health_trend, health_heatmap, cause_sankey, event_timeline, chain_money,
        dso_trend, receivables_by_customer, payment_heatmap, ebit_bridge, cost_center_bars, stock_heatmap, stock_value, pallet_trend]

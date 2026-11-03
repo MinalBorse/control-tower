@@ -145,6 +145,69 @@ def _check_campaign():
     return ok, f"Marketing week 1: {leads} leads from the P-H campaign. {DEPARTMENTS['marketing']['notes'][4]}"
 
 
+def _check_cyber(kind: str):
+    from cyber.correlation import incidents
+    from cyber.data_generator import load as cyber_load
+    from cyber.detections import all_alerts
+    from cyber.impact import business_impact
+    ransom = next((i for i in incidents() if i["status"] == "open" and "Impact" in i["tactics"]), None)
+    if kind == "phish":
+        hit = all_alerts().query("rule == 'EMAIL-02'")
+        return len(hit) > 0, f"phishing link clicked by {hit['entity'].iloc[0] if len(hit) else '-'}"
+    if kind == "ransom":
+        return ransom is not None, f"{ransom['incident_id']}: {', '.join(ransom['tactics'])}" if ransom else "no incident"
+    if kind == "backup":
+        b = cyber_load("backups").set_index("asset").loc["SRV-PLAN01", "last_success_days"]
+        return int(b) > 2, f"last good backup of SRV-PLAN01 {b} days ago"
+    impact = business_impact(ransom["incident_id"]) if ransom else {"production_hours": 0, "revenue_at_risk_eur": 0}
+    return impact["production_hours"] > 0, f"L3 stops {impact['production_hours']} h, {impact['revenue_at_risk_eur']:,} EUR at risk"
+
+
+def _cyber_revenue() -> float:
+    from cyber.correlation import incidents
+    from cyber.impact import business_impact
+    ransom = next(i for i in incidents() if i["status"] == "open" and "Impact" in i["tactics"])
+    return -float(business_impact(ransom["incident_id"])["revenue_at_risk_eur"])
+
+
+def _check_scrt(kind: str):
+    from scrt.network import resilience
+    from scrt.verification import verified_news
+    if kind == "typhoon":
+        n = verified_news().set_index("news_id").loc["N01"]
+        return n["status"] == "verified", f"typhoon at Kaohsiung: {n['evidence']}"
+    r = resilience("S11", 6)
+    return r["gap_days"] > 0, f"C-12 lasts {r['tts_days']} d, Formosa recovers in {r['ttr_days']} d: gap {r['gap_days']} d"
+
+
+def _check_qse(kind: str):
+    from qse import spc
+    from qse.traceability import recall_scope, suspect_batches
+    if kind == "drift":
+        s = spc.first_signal()
+        return s["days_of_warning"] is not None, f"SPC trend from day {s['first_trend_day']}, {s['days_of_warning']} days before the first bad part"
+    scope = recall_scope(suspect_batches())
+    return scope["units"] > 0, f"recall {scope['units']} units, {scope['cost_eur']:,} EUR"
+
+
+def _check_procs(kind: str):
+    from procs import analytics as procs
+    if kind == "sop":
+        o = procs.sop_plan().query("overload")
+        return list(o["line"]) == ["L3"], f"L3 at {o['utilisation_pct'].iloc[0] if len(o) else 0} % of capacity in January"
+    if kind == "people":
+        t = procs.attrition_by_team().iloc[0]
+        return t["team"] == "L3 night shift", f"{t['team']}: average attrition risk {t['avg_risk']}, overtime {t['overtime']} h/month"
+    d = procs.three_way_match().query("status == 'duplicate'")
+    return len(d) == 1, f"duplicate {d['invoice'].iloc[0] if len(d) else '-'} ({d['at_risk_eur'].sum():,.0f} EUR)"
+
+
+def _check_o2c():
+    from o2c import analytics as o2c
+    m = o2c.margins().set_index("order_id").loc["ORD-1077"]
+    return m["margin"] < 0, f"rush order ORD-1077: true margin {m['margin']:+,} EUR"
+
+
 def _energy_cost_week2() -> float:
     spec = DEPARTMENTS["energy"]
     return -(spec["kpis"]["energy_cost_vs_budget"]["values"][1] - 100) / 100 * spec["weekly_energy_budget_eur"]
@@ -246,6 +309,20 @@ EVENT_SPECS = [
      lambda: _check_kpi("it", "phishing_click_rate", 4), None),
     ("MKT-SPEND", "enterprise", 3, 4.5, ["Marketing"], "Campaign spend 26 % over budget",
      lambda: _check_kpi("marketing", "spend_vs_budget", 4), None),
+    # --- Control Tower 4.1: the five newer copilots ---
+    ("CYB-PHISH", "cyber", 1, 4, ["IT Security", "j.wagner"], "Phishing link clicked", lambda: _check_cyber("phish"), None),
+    ("CYB-RANSOM", "cyber", 2, 4, ["IT Security", "SRV-PLAN01"], "Encryption on the planning server", lambda: _check_cyber("ransom"), None),
+    ("CYB-BACKUP", "cyber", 0, 1, ["IT Security", "SRV-PLAN01"], "Planning server backup 9 days old", lambda: _check_cyber("backup"), None),
+    ("CYB-L3STOP", "cyber", 3, 4.5, ["IT Security", "SRV-PLAN01"], "L3 stops 12 h (no plan)", lambda: _check_cyber("stop"), (_cyber_revenue, "revenue")),
+    ("SCR-TYPHOON", "scrt", 0, 4.5, ["Supplier Risk", "Formosa Microparts"], "Typhoon stops Formosa Microparts", lambda: _check_scrt("typhoon"), None),
+    ("SCR-GAP", "scrt", 3, 4.5, ["Supplier Risk", "C-12"], "C-12 gap: production would stop 10 days",
+     lambda: _check_scrt("gap"), (lambda: -78_571.0, "revenue")),
+    ("QSE-DRIFT", "qse", 0, 1, ["Quality Engineering", "L2"], "SPC: L2 cutting insert wearing", lambda: _check_qse("drift"), None),
+    ("QSE-RECALL", "qse", 3, 4.5, ["Quality Engineering", "P-E"], "Recall of 450 housings", lambda: _check_qse("recall"), (lambda: -99_000.0, "cost")),
+    ("SOP-L3JAN", "procs", 3, 4.5, ["S&OP", "L3", "Hartmann"], "L3 overloaded in January", lambda: _check_procs("sop"), None),
+    ("PPL-L3NIGHT", "procs", 3, 4.5, ["People", "L3"], "L3 night shift: highest attrition risk", lambda: _check_procs("people"), None),
+    ("P2P-DUP", "procs", 3, 4.5, ["Procure-to-Pay", "Lager AG"], "Duplicate Lager AG invoice caught", lambda: _check_procs("dup"), None),
+    ("O2C-LOSS", "o2c", 3, 4.5, ["Order-to-Cash"], "Rush order ORD-1077 lost money", _check_o2c, None),
     ("PAL-NORDLOG", "finance_logistics", 3, 4.5, ["Nordlog", "Weber"], "Nordlog keeps empty pallets",
      lambda: _check_pallets("Nordlog"), (lambda: -float(fin.pallet_accounts(4).set_index("partner").loc["Nordlog", "value_eur"]), "pallets")),
 ]
@@ -282,13 +359,15 @@ CHAINS = [
            {"action": "Offer P-B to Schulz again now that it is available", "owner": "sales rep", "project": "sales"}]),
     Chain("fischer", "Campaign → rush order → line L3 busy → Fischer lost, overtime and a near miss",
           ["MKT-CAMPAIGN", "PLN-L3-W4", "OUT-FISCHER-W4", "CS-FISCHER", "SAL-FISCHER", "SAL-HARTMANN", "CTL-L3", "STK-PG",
-           "HR-OVERTIME", "EHS-NEARMISS"],
+           "HR-OVERTIME", "EHS-NEARMISS", "SOP-L3JAN", "PPL-L3NIGHT"],
           [("MKT-CAMPAIGN", "PLN-L3-W4", "the campaign lead became a rush order that skipped planning"),
            ("PLN-L3-W4", "OUT-FISCHER-W4", "the rush order displaced Fischer's P-G"),
            ("OUT-FISCHER-W4", "CS-FISCHER", "Fischer complained, nobody called back for 6 days"),
            ("CS-FISCHER", "SAL-FISCHER", "Fischer moved P-G volume to a competitor"),
            ("PLN-L3-W4", "HR-OVERTIME", "night-shift overtime to squeeze in the rush order"),
            ("HR-OVERTIME", "EHS-NEARMISS", "a tired forklift driver nearly hit a colleague"),
+           ("SAL-HARTMANN", "SOP-L3JAN", "the Hartmann project keeps L3 overloaded in January"),
+           ("HR-OVERTIME", "PPL-L3NIGHT", "months of night-shift overtime raise the risk that people leave"),
            ("PLN-L3-W4", "SAL-HARTMANN", "the rush order added P-H revenue"),
            ("PLN-L3-W4", "CTL-L3", "overtime to squeeze in the rush order"),
            ("SAL-FISCHER", "STK-PG", "P-G made for Fischer now sits in stock")],
@@ -299,11 +378,28 @@ CHAINS = [
            {"action": "Sales director calls Fischer within one week", "owner": "sales director", "project": "sales"},
            {"action": "Do not plan future months with Hartmann's one-time rush revenue", "owner": "sales controller", "project": "sales"}]),
     Chain("quality", "Worn cutting insert → scrap on L2 → design change in R&D",
-          ["PLN-L2-W3", "QLT-SCRAP", "RND-ECR"],
-          [("PLN-L2-W3", "QLT-SCRAP", "burrs on P-E housings, 210 parts scrapped"),
+          ["QSE-DRIFT", "PLN-L2-W3", "QLT-SCRAP", "RND-ECR", "QSE-RECALL"],
+          [("QSE-DRIFT", "PLN-L2-W3", "SPC showed the cutting insert wearing 14 days before bad parts"),
+           ("QSE-DRIFT", "QSE-RECALL", "housings from the worn period fail in the field"),
+           ("PLN-L2-W3", "QLT-SCRAP", "burrs on P-E housings, 210 parts scrapped"),
            ("QLT-SCRAP", "RND-ECR", "R&D opened a change request for a longer-life insert")],
           [{"action": "Fixed tool-change interval for cutting inserts", "owner": "quality manager", "project": "enterprise"},
            {"action": "Prioritise the insert design change", "owner": "head of R&D", "project": "enterprise"}]),
+    Chain("cyber", "Phishing clicks -> ransomware on the planning server -> L3 stops (no recent backup)",
+          ["IT-PHISHING", "CYB-PHISH", "CYB-RANSOM", "CYB-BACKUP", "CYB-L3STOP"],
+          [("IT-PHISHING", "CYB-PHISH", "9 % of staff click phishing tests: one real phishing mail succeeded"),
+           ("CYB-PHISH", "CYB-RANSOM", "the stolen login reached the planning server"),
+           ("CYB-RANSOM", "CYB-L3STOP", "line L3 cannot run without its plan"),
+           ("CYB-BACKUP", "CYB-L3STOP", "no recent backup: rebuild (12 h) instead of restore (4 h)")],
+          [{"action": "Test the backup of every critical server daily", "owner": "IT manager", "project": "cyber"},
+           {"action": "MFA on every admin account", "owner": "IT manager", "project": "cyber"},
+           {"action": "Repeat the phishing training for all shifts", "owner": "IT manager", "project": "enterprise"}]),
+    Chain("typhoon", "Single-source C-12 + typhoon at Kaohsiung -> a 10-day production gap ahead",
+          ["PRC-C12", "SCR-TYPHOON", "SCR-GAP"],
+          [("PRC-C12", "SCR-GAP", "with one supplier only, nobody else can deliver C-12"),
+           ("SCR-TYPHOON", "SCR-GAP", "Formosa Microparts stopped production after the typhoon")],
+          [{"action": "Buy 15 days of extra C-12 stock now", "owner": "head of purchasing", "project": "scrt"},
+           {"action": "Qualify a second chip source", "owner": "head of purchasing", "project": "scrt"}]),
     Chain("ben", "Over-optimistic forecasts → too much P-B produced → cash tied up in stock",
           ["SAL-BEN", "STK-PB"],
           [("SAL-BEN", "STK-PB", "production followed the ~18 % too high forecasts")],
@@ -346,7 +442,8 @@ def chain_report(c: Chain) -> dict:
             "actions": c.actions}
 
 
-BROAD = {"L1", "L2", "L3"} | {spec["name"] for spec in DEPARTMENTS.values()}   # lines and departments
+BROAD = {"L1", "L2", "L3"} | {spec["name"] for spec in DEPARTMENTS.values()} | {"IT Security", "Supplier Risk", "Quality Engineering",
+         "Order-to-Cash", "Procure-to-Pay", "S&OP", "Service Desk", "People"}   # lines and departments
 
 
 def chains_for(partners: list[str]) -> list[dict]:

@@ -26,7 +26,7 @@ import pandas as pd
 
 from tower import config
 
-for folder in ["cyber-defense-center", "supply-chain-tower", "quality-service-center", "order-to-cash"]:
+for folder in ["cyber-defense-center", "supply-chain-tower", "quality-service-center", "order-to-cash", "process-suite"]:
     path = str(config.SPECIALISTS_DIR / folder)
     if path not in sys.path:
         sys.path.insert(0, path)
@@ -110,6 +110,12 @@ def _register_cached() -> tuple:
     add("R-FIN-EBIT", "Finance & Logistics", "EBIT far below budget", 5, p["ebit_budget"] - p["ebit_actual"], "CFO", f"EBIT {p['ebit_vs_budget_pct']} % vs budget")
     ehs = ent.department_score("ehs", 4)
     add("R-EHS-NM", "Business Functions", "Overtime near miss (forklift)", 4 if ehs["light"] == "red" else 2, 60_000, "EHS manager", ehs["detail"])
+    from procs import analytics as procs
+    dup = procs.three_way_match().query("status == 'duplicate'")
+    add("R-P2P-DUP", "Process Suite", "Duplicate supplier invoices paid twice", 3, float(dup["at_risk_eur"].sum()) * 4, "accounts payable lead",
+        f"{len(dup)} duplicate this month (x 4 for a year)")
+    add("R-SOP-L3", "Process Suite", "L3 overloaded in January", 4, 3 * 75 * 16 * 45, "production planner", "108 % of capacity")
+    add("R-PPL-L3", "Process Suite", "Night-shift staff leaving", 3, 3 * 25_000, "HR manager", "hiring cost of about 3 people (assumption)")
     table = pd.DataFrame(rows).sort_values(["score", "impact_eur"], ascending=False).reset_index(drop=True)
     return (table,)
 
@@ -150,6 +156,9 @@ def _controls_cached() -> tuple:
         ("C-09", "Rush orders go through production planning", "preventive", "Control Tower",
          not any(e.verified for e in causal_map.events().values() if e.id == "PLN-L3-W4"), "the Hartmann rush order skipped planning"),
     ]
+    from procs import analytics as procs
+    tests.append(("C-10", "Three-way match before every payment", "preventive", "Process Suite",
+                  bool((procs.three_way_match().query("status != 'ok to pay'")["status"] != "").all()), "exceptions blocked before payment"))
     table = pd.DataFrame(tests, columns=["control", "description", "type", "evidence_from", "passed", "evidence"])
     return (table,)
 

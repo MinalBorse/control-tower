@@ -40,6 +40,8 @@ AREAS = [a for division in config.DIVISIONS.values() for a in division]
 AREA_LABELS = {"machines": "Maintenance", "production": "Production", "deliveries": "Deliveries", "sales": "Sales",
                "finance": "Finance", "stock": "Stock", "pallets": "Pallets",
                **{d: spec["name"] for d, spec in DEPARTMENTS.items()}}
+from tower.specialists_plus import NEW_AREAS, new_area_scores  # noqa: E402  (Control Tower 4.1)
+AREA_LABELS.update(NEW_AREAS)
 DIVISION_LABELS = {"operations": "Operations", "supply_chain": "Supply chain", "commercial": "Commercial", "corporate": "Corporate"}
 WEEK_TO_MAINTENANCE_DAY = {1: 9, 2: 16, 3: 23, 4: 30}   # the maintenance replay day at the end of each week
 
@@ -107,6 +109,7 @@ def area_scores(week: int) -> dict:
     for dept in ent.departments():                       # the nine business functions
         d = ent.department_score(dept, week)
         result[dept] = {"score": d["score"], "light": d["light"], "detail": d["detail"]}
+    result.update(new_area_scores())                     # 4.1: eight areas from the five newer copilots (same every week)
     return result
 
 

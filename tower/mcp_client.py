@@ -30,6 +30,7 @@ SERVERS = {
     "scrt": ("supply-chain-tower", "scrt"),
     "qse": ("quality-service-center", "qse"),
     "o2c": ("order-to-cash", "o2c"),
+    "procs": ("process-suite", "procs"),
 }
 
 
