@@ -1,0 +1,12 @@
+# CI: every push and pull request runs the full test suite in demo mode (no API key, no cost).
+# WHY? A change that breaks detection, the swarm or the approval roles is caught before it is merged.
+name: tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+      - run: uv sync
+      - run: uv run pytest -q

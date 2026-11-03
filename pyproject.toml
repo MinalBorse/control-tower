@@ -22,6 +22,11 @@ dependencies = [
     "python-dotenv>=1.0",
     "requests>=2.31",
     "mcp>=1.10,<2",
+    # needed by the Control Tower 4.0 specialists (cyber, supply chain, quality, order-to-cash)
+    "scikit-learn>=1.5",
+    "networkx>=3.3",
+    "scipy>=1.13",
+    "pyarrow<26",
 ]
 
 [dependency-groups]

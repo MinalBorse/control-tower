@@ -19,9 +19,10 @@ def test_brief_has_all_sections():
         assert section in brief
 
 
-def test_mcp_client_reaches_all_six_servers():
+def test_mcp_client_reaches_all_ten_servers():
     tools = list_specialist_tools()
-    assert set(tools) == {"maintenance", "plan_adherence", "otif", "sales", "finance_logistics", "enterprise"}
+    assert set(tools) == {"maintenance", "plan_adherence", "otif", "sales", "finance_logistics", "enterprise", "cyber", "scrt", "qse", "o2c"}
+    assert "loss_orders" in tools["o2c"] and "recall_summary" in tools["qse"]
     assert "department_kpis" in tools["enterprise"]
     assert "pallet_accounts" in tools["finance_logistics"]
     assert "Lager AG" in call_specialist_tool("otif", "supplier_scorecard", {"supplier": "lager"})

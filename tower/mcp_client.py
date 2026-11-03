@@ -25,6 +25,11 @@ SERVERS = {
     "sales": ("sales-copilot", "sales"),
     "finance_logistics": ("finance-logistics-copilot", "fincon"),
     "enterprise": ("business-functions-copilot", "enterprise"),
+    # Control Tower 4.0: four more specialists
+    "cyber": ("cyber-defense-center", "cyber"),
+    "scrt": ("supply-chain-tower", "scrt"),
+    "qse": ("quality-service-center", "qse"),
+    "o2c": ("order-to-cash", "o2c"),
 }
 
 

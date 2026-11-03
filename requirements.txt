@@ -19,3 +19,7 @@ requests>=2.31
 langchain-mcp-adapters==0.3.2
 mcp>=1.10,<2
 pytest>=8.0
+scikit-learn>=1.5
+networkx>=3.3
+scipy>=1.13
+pyarrow<26

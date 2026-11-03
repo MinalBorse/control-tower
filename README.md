@@ -9,6 +9,36 @@ Sprint 3 capstone, Turing College AI Engineering. Section 4 explains every cours
 
 ---
 
+## Control Tower 4.0: ten copilots and governance (GRC)
+
+Four more specialists join the six: **Cyber Defense Center, Supply Chain Tower, Quality & Service Center and Order-to-Cash Command Center** (each a full project in `specialists/`, connected through Python and its read-only MCP server). On top of all ten sits a **governance, risk and compliance** layer (`tower/grc.py`):
+
+```mermaid
+flowchart TB
+    subgraph C["ten copilots"]
+        C1["Maintenance"] --- C2["Plan Adherence"] --- C3["OTIF"] --- C4["Sales"] --- C5["Finance & Logistics"]
+        C6["Business Functions"] --- C7["Cyber Defense"] --- C8["Supply Chain"] --- C9["Quality & Service"] --- C10["Order-to-Cash"]
+    end
+    C --> RR["enterprise risk register<br/>likelihood x impact, appetite"]
+    C --> CT["automated control tests<br/>against copilot evidence"]
+    CT --> AF["audit findings<br/>owner + due date"]
+    RR --> B["board view"]
+    AF --> B
+```
+
+| Result | Value |
+|---|---|
+| Risks in the register (filled automatically) | **14**, of which **6 above appetite** |
+| Biggest risk | field failures of worn-tool housings (Quality): 251,550 EUR, score 25 |
+| Control effectiveness | **44 %** (4 of 9 controls pass) |
+| Audit findings | **5**: backups, MFA on admins, discount approval, tariff check before export, rush orders skipping planning |
+
+The findings connect the projects: the failed **backup** control is why the Cyber Defense Center's ransomware incident costs 12 hours; the failed **rush-order** control is why the Control Tower's Fischer chain happened; the failed **discount** control is the Order-to-Cash leakage.
+
+Pages: **Ten copilots** (health and headline of the new four) and **Governance (GRC)** (risk matrix, money at risk by copilot, control results, register, findings). The MCP client now reaches **ten** servers (tested).
+
+---
+
 ## Contents
 
 1. [Quick start](#1-quick-start)
@@ -44,7 +74,7 @@ Use a folder path **without spaces** on Windows (for example `D:\AIapp\control-t
 | Command | What it does |
 |---|---|
 | `uv run streamlit run app.py` | Start the app |
-| `uv run pytest -q` | 47 tower tests (~90 s, starts six MCP servers) |
+| `uv run pytest -q` | 53 tower tests (~2 min, starts ten MCP servers) |
 | `cd specialists/<name> && uv run pytest -q` | One copilot's own tests |
 | `uv run python -m tower.evaluation` | Every evaluation in the terminal |
 

@@ -9,6 +9,7 @@ Colour rules (colour always means something):
     plan      grey = budget / plan / limit, steel blue = actual
 """
 
+import numpy as np
 import plotly.graph_objects as go
 import plotly.io as pio
 
@@ -307,6 +308,52 @@ def org_chart(review: dict) -> go.Figure:
     return _layout(figure, "The review team: CEO → 4 division leads → 16 departments", height=520)
 
 
+
+# ===========================================================================
+# CONTROL TOWER 4.0: governance, risk and compliance
+# ===========================================================================
+def risk_heatmap():
+    """The classic risk matrix: likelihood x impact, each risk a dot, red zone = above appetite."""
+    from tower.grc import risk_register
+    r = risk_register()
+    fig = go.Figure()
+    for l in range(1, 6):
+        for i in range(1, 6):
+            colour = "#F2D4D0" if l * i >= 15 else "#F6E6C3" if l * i >= 8 else "#D3EADC"
+            fig.add_shape(type="rect", x0=i - 0.5, x1=i + 0.5, y0=l - 0.5, y1=l + 0.5, fillcolor=colour, line={"color": "white", "width": 2}, layer="below")
+    jitter = np.linspace(-0.3, 0.3, len(r))
+    fig.add_trace(go.Scatter(x=r["impact"] + jitter, y=r["likelihood"] + jitter[::-1] * 0.6, mode="markers+text", text=r["risk_id"],
+                             textposition="top center", textfont={"size": 9}, marker={"size": 12, "color": INK},
+                             hovertext=r["title"] + "<br>" + r["impact_eur"].map("{:,} EUR".format), hoverinfo="text"))
+    return _layout(fig, "Enterprise risk matrix (red zone = above the risk appetite)", height=520, showlegend=False,
+                   xaxis={"title": "impact (1 = < 10k EUR ... 5 = >= 250k EUR)", "tickvals": [1, 2, 3, 4, 5], "range": [0.4, 5.6]},
+                   yaxis={"title": "likelihood", "tickvals": [1, 2, 3, 4, 5], "range": [0.4, 5.6]})
+
+
+def risk_by_source():
+    from tower.grc import risk_register
+    r = risk_register().groupby("source")["impact_eur"].sum().sort_values()
+    fig = go.Figure(go.Bar(x=r.values, y=r.index, orientation="h", marker_color=STEEL, text=[f"{v:,.0f} €" for v in r.values], textposition="outside"))
+    return _layout(fig, "Money at risk by copilot", height=360, xaxis={"tickformat": ",.0f"})
+
+
+def control_results():
+    from tower.grc import control_tests
+    t = control_tests()
+    fig = go.Figure(go.Bar(x=t["control"], y=[1] * len(t), marker_color=[GREEN if p else RED for p in t["passed"]],
+                           text=["pass" if p else "FAIL" for p in t["passed"]], textposition="inside",
+                           hovertext=t["description"] + "<br>" + t["evidence"], hoverinfo="text"))
+    return _layout(fig, "Automated control tests (hover for the evidence)", height=260, yaxis={"visible": False}, showlegend=False)
+
+
+def copilot_scores():
+    from tower.grc import copilot_status
+    s = copilot_status()
+    colours = [LIGHT["green"] if v >= 85 else LIGHT["amber"] if v >= 65 else LIGHT["red"] for v in s["score"]]
+    fig = go.Figure(go.Bar(x=s["copilot"], y=s["score"], marker_color=colours, text=s["headline"], textposition="outside"))
+    return _layout(fig, "The four new copilots: health and headline", height=340, yaxis={"range": [0, 120]})
+
+
 # Every chart, for the tests (defined last, after all chart functions)
-ALL = [lambda: health_gauge(75), area_bars, division_bars, lambda: department_kpis("marketing"), health_trend, health_heatmap, cause_sankey, event_timeline, chain_money,
+ALL = [risk_heatmap, risk_by_source, control_results, copilot_scores, lambda: health_gauge(75), area_bars, division_bars, lambda: department_kpis("marketing"), health_trend, health_heatmap, cause_sankey, event_timeline, chain_money,
        dso_trend, receivables_by_customer, payment_heatmap, ebit_bridge, cost_center_bars, stock_heatmap, stock_value, pallet_trend]

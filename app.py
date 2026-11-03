@@ -53,7 +53,7 @@ st.session_state.setdefault("chat_thread", f"chat-{uuid.uuid4().hex[:8]}")
 st.session_state.setdefault("chat_history", [])
 st.session_state.setdefault("last_run", None)
 
-PAGES = ["Overview", "Departments", "Company review", "Early warnings", "Cause chains", "Investigate", "Approvals",
+PAGES = ["Overview", "Departments", "Company review", "Ten copilots", "Governance (GRC)", "Early warnings", "Cause chains", "Investigate", "Approvals",
          "Finance & controlling", "Stock & pallets", "Operations", "Ask the supervisor", "Brief", "Action log",
          "Evaluation", "About"]
 EXAMPLES = ["What did the M-05 breakdown on line 2 cost us?", "Why did we lose part of Fischer's business?",
@@ -63,7 +63,7 @@ EXAMPLES = ["What did the M-05 breakdown on line 2 cost us?", "Why did we lose p
 
 with st.sidebar:
     st.markdown('<div class="wn-brand">Werk Nord<br>Control Tower</div>'
-                '<div class="wn-sub">16 departments, six copilots, one view</div>', unsafe_allow_html=True)
+                '<div class="wn-sub">16 departments, ten copilots, one governed view</div>', unsafe_allow_html=True)
     page = st.radio("Navigation", PAGES, label_visibility="collapsed")
     st.markdown("---")
     if config.DEMO_MODE:
@@ -161,6 +161,38 @@ elif page == "Company review":
         with st.expander("Step-by-step log"):
             for line in review["audit_log"]:
                 st.write("•", line)
+
+# ===========================================================================
+elif page == "Ten copilots":
+    from tower.grc import copilot_status
+
+    ui.page_header("Ten copilots", "Control Tower 4.0: the six original copilots plus Cyber Defense, Supply Chain, Quality & Service and Order-to-Cash.")
+    show(charts.copilot_scores())
+    st.dataframe(copilot_status(), hide_index=True, width="stretch")
+    st.caption("Each copilot is a full project in specialists/, with its own data, agents, tests and read-only MCP server.")
+
+# ===========================================================================
+elif page == "Governance (GRC)":
+    from tower.grc import audit_findings, control_effectiveness, control_tests, risk_register
+
+    ui.page_header("Governance, risk and compliance", "The risk register fills itself from the ten copilots; controls are tested against their evidence.")
+    register = risk_register()
+    ui.tiles([("Risks above appetite", int((register["appetite"] == "above appetite").sum()), f"of {len(register)} risks", "red"),
+              ("Money at risk", f"{register['impact_eur'].sum():,.0f} €", "sum of all risks", "amber"),
+              ("Control effectiveness", f"{control_effectiveness():.0f} %", "controls passing their test", "red" if control_effectiveness() < 65 else "amber"),
+              ("Audit findings", len(audit_findings()), "failed controls with an owner", "red")])
+    left, right = st.columns([1.1, 1])
+    with left:
+        show(charts.risk_heatmap())
+    with right:
+        show(charts.risk_by_source())
+        show(charts.control_results())
+    st.markdown("**Risk register**")
+    st.dataframe(register, hide_index=True, width="stretch")
+    st.markdown("**Control tests**")
+    st.dataframe(control_tests(), hide_index=True, width="stretch")
+    st.markdown("**Audit findings**")
+    st.dataframe(audit_findings(), hide_index=True, width="stretch")
 
 # ===========================================================================
 elif page == "Early warnings":
